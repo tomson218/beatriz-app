@@ -79,16 +79,38 @@ stripe login
 stripe listen --forward-to localhost:3000/api/v2/webhooks/stripe
 ```
 
+### Development Commands
+
+Run from the project root unless noted.
+
+```bash
+npm run typecheck                         # frontend `tsc && vite build`
+npm run --silent typecheck:quiet          # tsc only (frontend + shared), prints only errors
+npm run build:frontend                    # production build of the frontend
+cd frontend && npm run --silent build:quiet   # production build, warnings/errors only
+npm run format                            # Prettier (tabs, width 4, printWidth 120, single quotes, arrowParens avoid)
+npm run format:check                      # check formatting without writing
+cd backend && npm run lint                # ESLint (same in frontend/)
+```
+
 ## Tests and Coverage
 
 ```bash
 # From the project root: backend and frontend together, each with its own config
-npm test                # runs all unit tests
+npm test                # runs all tests (unit + frontend integration)
 npm run test:coverage   # coverage reports for both (HTML in backend/coverage/ and frontend/coverage/)
 
 # Or from backend/ or frontend/ for just one of them
-npm test
+npm test                # note: in frontend/ this starts watch mode (use `npx vitest run` for a single run)
 npm run test:coverage
+```
+
+Quiet mode prints only failures (test name, error, diff, line) and one summary line, e.g. `OK: 531 passed (50 files)`; the reporter is `scripts/vitest-quiet-reporter.mjs`:
+
+```bash
+npm run --silent test:quiet                                                  # all tests
+npm run --silent test:quiet -- backend/tests/unit/utils/discounts.test.ts    # one file (add -t "<test name>" for one test)
+npm run --silent test:quiet -- frontend/tests/integration                    # one folder
 ```
 
 The root `vitest.workspace.ts` makes `npx vitest run` from the root load `backend/vitest.config.ts` and `frontend/vite.config.ts`, so tests can be started from any folder.
