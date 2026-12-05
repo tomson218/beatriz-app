@@ -119,11 +119,12 @@ const TicketChoice = () => {
 	}, [eventDetails, ticketsPrice, seatsArray, eventId, sector]);
 
 	useEffect(() => {
-		const totalAmount = hasSeats ? order.reduce((sum, item) => sum + item?.price, 0) : ticketsPrice[NO_SEAT] || 0;
+		// The cart holds every ticket, also without seats (`OrderWithoutSeats` fills it), so its sum is the total.
+		const totalAmount = order.reduce((sum, item) => sum + item?.price, 0);
 
 		setTotalPrice(totalAmount);
 		localStorage.setItem('totalPrice', JSON.stringify(totalAmount));
-	}, [order, ticketsPrice, hasSeats, setTotalPrice]);
+	}, [order, setTotalPrice]);
 
 	/** `Order` passes the price of the chosen ticket type (a number), not a change event. */
 	const handleChangePrice = (price: number, seat: string) => {

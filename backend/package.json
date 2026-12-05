@@ -14,7 +14,8 @@
 		"migrate:reference-fields": "node --env-file-if-exists=.env.local scripts/renameReferenceFields.ts",
 		"test:watch": "vitest",
 		"lint": "eslint . --ext ts",
-		"test:coverage": "vitest run --coverage"
+		"test:coverage": "vitest run --coverage",
+		"test:quiet": "vitest run --silent --no-color --reporter=../scripts/vitest-quiet-reporter.mjs"
 	},
 	"type": "module",
 	"author": "TP",

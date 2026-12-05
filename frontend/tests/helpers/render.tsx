@@ -29,7 +29,7 @@ export const createTestQueryClient = (): QueryClient =>
 	});
 
 /** Shows the current router URL so tests can assert navigation. */
-const LocationDisplay = () => {
+export const LocationDisplay = () => {
 	const location = useLocation();
 
 	return <output data-testid='location'>{`${location.pathname}${location.search}`}</output>;

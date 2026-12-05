@@ -9,7 +9,10 @@
 		"lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
 		"preview": "vite preview",
 		"test": "vitest",
-		"test:coverage": "vitest run --coverage"
+		"test:coverage": "vitest run --coverage",
+		"test:quiet": "vitest run --silent --no-color --reporter=../scripts/vitest-quiet-reporter.mjs",
+		"typecheck:quiet": "tsc --pretty false",
+		"build:quiet": "tsc --pretty false && vite build --logLevel warn"
 	},
 	"dependencies": {
 		"@beatriz/shared": "file:../shared",
