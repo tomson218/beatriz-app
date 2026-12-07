@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { screen, waitFor } from '@testing-library/react';
-import { getItemLocalStorage } from '@/shared/utils/localStorage';
+import { getItemSessionStorage } from '@/shared/utils/sessionStorage';
 import { apiUrl, server } from '../helpers/server';
 import { currentUrl, renderApp } from '../helpers/renderApp';
 import { mockAppApi, seedLoggedInUser, USER } from './fixtures';
@@ -74,8 +74,8 @@ describe('Auth flow (integration)', () => {
 
 		await user.click(await screen.findByRole('button', { name: 'Wyloguj się' }));
 		await screen.findByRole('heading', { name: 'Zaloguj się' });
-		await waitFor(() => expect(localStorage.getItem('token')).toBeNull());
-		const result = { isLogoutCalled, url: currentUrl(), userId: localStorage.getItem('user-id') };
+		await waitFor(() => expect(sessionStorage.getItem('token')).toBeNull());
+		const result = { isLogoutCalled, url: currentUrl(), userId: sessionStorage.getItem('user-id') };
 		const expected = { isLogoutCalled: true, url: '/', userId: null };
 
 		expect(result).toEqual(expected);
@@ -101,7 +101,7 @@ describe('Auth flow (integration)', () => {
 		renderApp('/home');
 
 		await screen.findByText('Nie znaleziono wydarzeń');
-		const result = { authHeaders, storedToken: getItemLocalStorage('token') };
+		const result = { authHeaders, storedToken: getItemSessionStorage('token') };
 		const expected = { authHeaders: ['Bearer access-1', 'Bearer access-2'], storedToken: 'access-2' };
 
 		expect(result).toEqual(expected);

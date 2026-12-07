@@ -5,7 +5,7 @@ import type { AuthUserRequest, AuthResponse } from '@beatriz/shared/auth';
 import { API_URL } from '@/shared/api/apiConfig';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
-import { setItemLocalStorage } from '@/shared/utils/localStorage';
+import { setItemSessionStorage } from '@/shared/utils/sessionStorage';
 
 const useSignUpUserMutation = () => {
 	const navigate = useNavigate();
@@ -25,8 +25,8 @@ const useSignUpUserMutation = () => {
 			}
 			console.log(data);
 			toast.success('Konto zostało pomyślnie stworzone');
-			setItemLocalStorage('user-id', data.data.user._id);
-			setItemLocalStorage('token', data.data.accessToken);
+			setItemSessionStorage('user-id', data.data.user._id);
+			setItemSessionStorage('token', data.data.accessToken);
 
 			setTimeout(() => {
 				navigate('/home');

@@ -70,7 +70,7 @@ describe('orders API mutations', () => {
 		])(
 			'sends the cart with discount code $discountCode (stored: "$storedCode")',
 			async ({ storedCode, discountCode }) => {
-				if (storedCode !== undefined) localStorage.setItem('code', JSON.stringify(storedCode));
+				if (storedCode !== undefined) sessionStorage.setItem('code', JSON.stringify(storedCode));
 				const requests = mockEndpoint('post', '/checkout-sessions', { body: { url: null } });
 				const { result: hook } = renderQueryHook(() => useCreateCheckoutSessionMutation());
 
@@ -98,7 +98,7 @@ describe('orders API mutations', () => {
 
 	describe('useCreateOfflineOrderMutation', () => {
 		it('places the order, forgets the discount code and invalidates every orders list', async () => {
-			localStorage.setItem('code', JSON.stringify('PROMO20'));
+			sessionStorage.setItem('code', JSON.stringify('PROMO20'));
 			const requests = mockEndpoint('post', '/orders', {
 				body: { status: 'success', data: { order: ORDER } },
 				status: 201,
@@ -110,7 +110,7 @@ describe('orders API mutations', () => {
 			await waitFor(() => expect(hook.current.isSuccess).toBe(true));
 			const result = {
 				body: requests[0].body,
-				storedCode: localStorage.getItem('code'),
+				storedCode: sessionStorage.getItem('code'),
 				invalidated: {
 					userOrders: isInvalidated(queryClient, queryKeys.orders.byUser('user-1')),
 					pendingOrders: isInvalidated(queryClient, queryKeys.orders.pending()),
@@ -133,13 +133,13 @@ describe('orders API mutations', () => {
 			{ status: 400, message: 'Nie udało się złożyć zamówienia' },
 			{ status: 500, message: 'Nie udało się złożyć zamówienia' },
 		])('shows "$message" for HTTP $status and keeps the discount code', async ({ status, message }) => {
-			localStorage.setItem('code', JSON.stringify('PROMO20'));
+			sessionStorage.setItem('code', JSON.stringify('PROMO20'));
 			mockEndpoint('post', '/orders', { body: { status: 'fail' }, status });
 			const { result: hook } = renderQueryHook(() => useCreateOfflineOrderMutation());
 
 			act(() => hook.current.mutate(CART));
 			await waitFor(() => expect(hook.current.isError).toBe(true));
-			const result = { toast: vi.mocked(toast.error).mock.calls[0][0], storedCode: localStorage.getItem('code') };
+			const result = { toast: vi.mocked(toast.error).mock.calls[0][0], storedCode: sessionStorage.getItem('code') };
 			const expected = { toast: message, storedCode: '"PROMO20"' };
 
 			expect(result).toEqual(expected);

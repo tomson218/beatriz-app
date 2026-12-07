@@ -21,9 +21,8 @@ const EVENT = {
 };
 
 const renderSummary = ({ discountCode }: { discountCode?: string } = {}) => {
-	localStorage.setItem('ORDERS', JSON.stringify(CART));
-	localStorage.setItem('totalPrice', JSON.stringify(135));
-	if (discountCode) localStorage.setItem('code', JSON.stringify(discountCode));
+	sessionStorage.setItem('ORDERS', JSON.stringify(CART));
+	if (discountCode) sessionStorage.setItem('code', JSON.stringify(discountCode));
 	server.use(http.get(apiUrl('/events/event-1'), () => HttpResponse.json({ data: { event: EVENT } })));
 
 	return renderWithProviders(
@@ -65,7 +64,7 @@ describe('OrderSummary page', () => {
 		const result = {
 			requestBody,
 			location: screen.getByTestId('location').textContent,
-			storedCode: localStorage.getItem('code'),
+			storedCode: sessionStorage.getItem('code'),
 		};
 		const expected = {
 			requestBody: { products: CART, discountCode: 'PROMO20' },

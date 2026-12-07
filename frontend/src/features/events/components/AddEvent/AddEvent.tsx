@@ -5,9 +5,9 @@ import { Button } from '@/shared/components/ui/Button/Button';
 import { Input } from '@/shared/components/ui/Input/Input';
 import { Label } from '@/shared/components/ui/Label/Label';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/shared/components/ui/Select/Select';
-import Sector from '@/features/tickets/components/Sector/Sector';
+import SectorPicker from '@/features/events/components/SectorPicker/SectorPicker';
+import TicketPricesFields from '@/features/events/components/TicketPricesFields/TicketPricesFields';
 import { EVENT_TYPE_OPTIONS } from '@beatriz/shared/constants/eventTypes';
-import { SECTORS } from '@beatriz/shared/enums/sectors';
 
 const AddEvent = () => {
 	const { mutate: newEvent } = useAddNewEventMutation();
@@ -24,16 +24,6 @@ const AddEvent = () => {
 	const vipRef = useRef<HTMLInputElement>(null);
 	const childRef = useRef<HTMLInputElement>(null);
 	const nameRef = useRef<HTMLInputElement>(null);
-
-	const isSectorSelected = (sector: string) => selectedSectors.includes(sector);
-
-	const handleSelectSector = (sector: string) => {
-		if (isSectorSelected(sector)) {
-			setSelectedSectors(prev => prev.filter(selectedSector => selectedSector !== sector).sort());
-		} else {
-			setSelectedSectors(prev => [...prev, sector].sort());
-		}
-	};
 
 	const handleAddEvent = (e: React.FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
@@ -124,47 +114,14 @@ const AddEvent = () => {
 
 					<p className={classes['image-section']}>Wybierz sektory</p>
 
-					<section className={classes.container}>
-						<figure className={classes['hala-container']}>
-							<div className={classes['hala-grid']}>
-								{SECTORS.map((sectorName, index) => (
-									<Sector
-										key={sectorName}
-										sectorName={sectorName}
-										isSelected={isSectorSelected(sectorName)}
-										isDisabled={false}
-										index={index}
-										onClick={handleSelectSector}
-									/>
-								))}
-								<div className={classes.hala}></div>
-							</div>
-						</figure>
-					</section>
+					<SectorPicker selectedSectors={selectedSectors} onChange={setSelectedSectors} />
 
 					<aside className={classes.block}>
 						<Label htmlFor='seatRequired'>Miejsce siedzące wymagane:</Label>
 						<Input type='checkbox' id='seatRequired' name='seatRequired' ref={seatRequiredRef} />
 					</aside>
 
-					<h1 className={classes['prices-heading']}>Ceny biletów</h1>
-
-					<section className={classes['tickets-prices']}>
-						<article>
-							<Label htmlFor='normal'>Normalny</Label>
-							<Input type='number' id='normal' name='normal' ref={normalRef} required />
-						</article>
-
-						<article>
-							<Label htmlFor='vip'>VIP</Label>
-							<Input type='number' id='vip' name='vip' ref={vipRef} required />
-						</article>
-
-						<article>
-							<Label htmlFor='child'>Dziecięcy</Label>
-							<Input type='number' id='child' name='child' ref={childRef} required />
-						</article>
-					</section>
+					<TicketPricesFields normalRef={normalRef} vipRef={vipRef} childRef={childRef} />
 				</fieldset>
 
 				<footer className={classes['submit-button-container']}>

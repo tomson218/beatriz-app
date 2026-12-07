@@ -17,7 +17,7 @@ const Sector = ({ sectorName, isSelected, isDisabled, index, onClick }: SectorPr
 	`;
 
 	return (
-		<div className={cssClasses} onClick={() => onClick(sectorName)} id={`sektor${index + 1}`} key={sectorName}>
+		<div className={cssClasses} onClick={() => onClick(sectorName)} id={`sector-${index + 1}`} key={sectorName}>
 			{sectorName}
 		</div>
 	);

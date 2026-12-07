@@ -4,14 +4,14 @@ import classes from './Navbar.module.css';
 import useGetUserByIdQuery from '@/features/users/api/queries/useGetUserByIdQuery';
 import { Button } from '@/shared/components/ui/Button/Button';
 import { Label } from '@/shared/components/ui/Label/Label';
-import { getItemLocalStorage } from '@/shared/utils/localStorage';
+import { getItemSessionStorage } from '@/shared/utils/sessionStorage';
 
 const Navbar = () => {
-	const userId = getItemLocalStorage<string>('user-id');
+	const userId = getItemSessionStorage<string>('user-id');
 
 	const { data: userDetails, isLoading: isUserDetailsLoading } = useGetUserByIdQuery(userId);
 	const { mutate: logout } = useLogoutUserMutation();
-	const token = getItemLocalStorage<string>('token');
+	const token = getItemSessionStorage<string>('token');
 
 	const isAdmin = userDetails?.role === 'admin';
 

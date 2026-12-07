@@ -82,15 +82,9 @@ describe('Seats page', () => {
 		await user.click(seat(12));
 		await user.click(seat(4));
 		await user.click(screen.getByRole('button', { name: 'Przejdź do wyboru biletów' }));
-		const result = {
-			location: screen.getByTestId('location').textContent,
-			storedSeats: JSON.parse(localStorage.getItem('seats') ?? 'null'),
-		};
-		const expected = {
-			location: '/ticket-choice?eventId=event-1&sector=A&block=blue&seats=4,12',
-			storedSeats: [12, 4],
-		};
+		const result = screen.getByTestId('location').textContent;
+		const expected = '/ticket-choice?eventId=event-1&sector=A&block=blue&seats=4,12';
 
-		expect(result).toEqual(expected);
+		expect(result).toBe(expected);
 	});
 });

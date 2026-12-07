@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import { Navigate } from 'react-router-dom';
 import useGetUserByIdQuery from '@/features/users/api/queries/useGetUserByIdQuery';
-import { getItemLocalStorage } from '@/shared/utils/localStorage';
+import { getItemSessionStorage } from '@/shared/utils/sessionStorage';
 
 interface ProtectedRoutesProps {
 	children: ReactNode;
@@ -9,10 +9,10 @@ interface ProtectedRoutesProps {
 }
 
 const ProtectedRoutes = ({ children, isRequiredAdmin = false }: ProtectedRoutesProps) => {
-	const token = localStorage.getItem('token');
+	const token = sessionStorage.getItem('token');
 	const isLoggedIn = !!token;
 
-	const userId = getItemLocalStorage<string>('user-id');
+	const userId = getItemSessionStorage<string>('user-id');
 	const { data: userDetails, isLoading: isUserDetailsLoading } = useGetUserByIdQuery(userId);
 
 	const isNotLoggedIn = !isLoggedIn;

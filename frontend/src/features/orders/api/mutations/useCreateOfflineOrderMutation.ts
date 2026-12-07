@@ -22,7 +22,7 @@ const useCreateOfflineOrderMutation = () => {
 		mutationFn: createOfflineOrder,
 
 		onSuccess: () => {
-			localStorage.removeItem('code');
+			sessionStorage.removeItem('code');
 			queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
 			toast.success('Zamówienie czeka na potwierdzenie wpłaty');
 		},

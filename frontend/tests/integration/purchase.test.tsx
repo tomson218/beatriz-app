@@ -29,7 +29,7 @@ const goToBlock = async (user: UserEvent, eventName: string, sector: string, blo
 	await user.click(within(card).getByRole('link', { name: 'Szczegóły' }));
 	await user.click(await screen.findByRole('link', { name: 'Wybierz sektor hali' }));
 	await screen.findByRole('heading', { name: 'Wybierz odpowiedni sektor hali' });
-	await user.click(screen.getByText(sector, { selector: '[id^="sektor"]' }));
+	await user.click(screen.getByText(sector, { selector: '[id^="sector-"]' }));
 	await user.click(screen.getByRole('button', { name: 'Wybierz strefę' }));
 	await screen.findByRole('heading', { name: 'Wybierz strefę' });
 	await user.click(screen.getByRole('button', { name: block }));
@@ -95,7 +95,7 @@ describe('Ticket purchase (integration)', { timeout: 20_000 }, () => {
 			discountCode: orderRequest?.discountCode,
 			url: currentUrl(),
 			orderStatus: screen.getByText('Oczekuje na potwierdzenie wpłaty').textContent,
-			storedCode: localStorage.getItem('code'),
+			storedCode: sessionStorage.getItem('code'),
 		};
 		const ticket = { eventId: 'event-1', sector: 'A', block: 'blue', price: 72, type: 'normal' };
 		const expected = {

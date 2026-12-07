@@ -1,4 +1,4 @@
-import { getItemLocalStorage, setItemLocalStorage } from '@/shared/utils/localStorage';
+import { getItemSessionStorage, setItemSessionStorage } from '@/shared/utils/sessionStorage';
 import axios, { type AxiosResponse, type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 
 /** Request config with a flag that marks a request already retried after refreshing the token. */
@@ -21,7 +21,7 @@ export const refreshAccessToken = async (): Promise<string | null> => {
 	const accessToken = response.data?.data?.accessToken;
 
 	if (accessToken) {
-		setItemLocalStorage('token', accessToken);
+		setItemSessionStorage('token', accessToken);
 		return accessToken;
 	}
 
@@ -34,7 +34,7 @@ instance.interceptors.request.use(
 			return config;
 		}
 
-		const token = getItemLocalStorage<string>('token');
+		const token = getItemSessionStorage<string>('token');
 		if (token) {
 			config.headers.Authorization = `Bearer ${token}`;
 		}

@@ -37,8 +37,8 @@ export const EVENTS = [SEATED_EVENT, STANDING_EVENT];
 
 /** Stores the session the app keeps after a login (access token + user id). */
 export const seedLoggedInUser = () => {
-	localStorage.setItem('token', JSON.stringify('access-1'));
-	localStorage.setItem('user-id', JSON.stringify(USER._id));
+	sessionStorage.setItem('token', JSON.stringify('access-1'));
+	sessionStorage.setItem('user-id', JSON.stringify(USER._id));
 };
 
 /** Endpoints that every page behind the login needs: the user (navbar, `ProtectedRoutes`) and events. */

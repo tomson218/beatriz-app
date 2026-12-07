@@ -11,7 +11,7 @@ const OTHER_EVENT = { _id: 'event-2', name: 'Festiwal', prices: { normal: 120 } 
 describe('events API queries', () => {
 	describe('useGetAllEventsQuery', () => {
 		it('returns the events and sends the access token', async () => {
-			localStorage.setItem('token', JSON.stringify('access-1'));
+			sessionStorage.setItem('token', JSON.stringify('access-1'));
 			const requests = mockEndpoint('get', '/events', {
 				body: { status: 'success', data: { events: [EVENT, OTHER_EVENT] } },
 			});

@@ -13,7 +13,7 @@ describe('hasNoForumPosts / hasAnyForumPosts', () => {
 
 describe('isPostAuthor', () => {
 	it('returns true for a post of the logged-in user', () => {
-		localStorage.setItem('user-id', JSON.stringify('user-1'));
+		sessionStorage.setItem('user-id', JSON.stringify('user-1'));
 
 		const result = isPostAuthor('user-1');
 		const expected = true;
@@ -22,7 +22,7 @@ describe('isPostAuthor', () => {
 	});
 
 	it('returns false for a post of another user', () => {
-		localStorage.setItem('user-id', JSON.stringify('user-1'));
+		sessionStorage.setItem('user-id', JSON.stringify('user-1'));
 
 		const result = isPostAuthor('user-2');
 		const expected = false;
@@ -38,7 +38,7 @@ describe('isPostAuthor', () => {
 	});
 
 	it('supports a user id saved as a raw string (legacy format)', () => {
-		localStorage.setItem('user-id', 'user-1');
+		sessionStorage.setItem('user-id', 'user-1');
 
 		const result = isPostAuthor('user-1');
 		const expected = true;

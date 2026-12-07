@@ -54,7 +54,7 @@ npm run test:coverage # single run with a coverage report (HTML in coverage/inde
 
 Unit tests are written with [Vitest](https://vitest.dev), [Testing Library](https://testing-library.com) and [MSW](https://mswjs.io), and live in `tests/unit/`, mirroring the `src/` layout:
 
--   `tests/unit/**/utils/*.test.ts` — pure functions: event filters, seats, sectors, dates, localStorage, etc.
+-   `tests/unit/**/utils/*.test.ts` — pure functions: event filters, seats, sectors, dates, sessionStorage, etc.
 -   `tests/unit/shared/api/apiConfig.test.ts` — the HTTP client: Bearer token and refreshing the access token after a 401.
 -   `tests/unit/features/**/*.test.tsx` — components and pages rendered like in the app (React Query, contexts, router). Users are simulated with `user-event`, and the API is mocked with MSW, so no backend is needed.
 
@@ -88,7 +88,7 @@ The app is built with **React + TypeScript** and the following key technologies:
 -   **React Router DOM** — page routing
 -   **React Query (TanStack Query)** — API queries and mutations
 -   **React Context API** — global state (user, order)
--   **localStorage** — state persistence across page reloads
+-   **sessionStorage** — auth data (`token`, `user-id`), the cart (`ORDERS`) and the discount `code`
 -   **Mantine + Shadcn/ui** — UI components
 -   **TailwindCSS** — styling
 -   **React Hot Toast** — notifications
@@ -117,7 +117,7 @@ frontend/src/
 │   ├── components/     # ui (shadcn), libs, Form, FormInput, FormButton
 │   ├── lib/            # The cn function
 │   ├── types/          # Shared types
-│   └── utils/          # localStorage, dates, API responses
+│   └── utils/          # sessionStorage, dates, API responses
 └── assets/             # Images and icons
 
 frontend/tests/
@@ -137,7 +137,7 @@ api/mutations/, api/queries/ (React Query hooks), components/, pages/, context/ 
 
 Manages user data:
 
--   `userId` — ID of the logged-in user (from localStorage)
+-   `userId` — ID of the logged-in user (from sessionStorage)
 -   `userProgress` — progress in the purchase process
 
 ### OrderContext
@@ -146,8 +146,8 @@ Manages user data:
 
 Manages the cart and the order:
 
--   `order: CartTicket[]` — array of tickets in the cart (persisted in localStorage as `ORDERS`)
--   `totalPrice: number` — total price (persisted in localStorage as `totalPrice`)
+-   `order: CartTicket[]` — array of tickets in the cart (persisted in sessionStorage as `ORDERS`)
+-   `totalPrice: number` — total price (not persisted; recomputed from `order` after a reload)
 -   `discountCode: string | number` — the applied discount code
 
 ## Routing
@@ -210,7 +210,6 @@ The page shows:
 -   A "Przejdź na forum" (Go to the forum) button
 -   **A "Wybierz sektor hali" (Choose a hall sector) button** → navigates to `/hall?eventId=${eventId}`
 
-The `eventId` is saved in localStorage as `eventDetails`.
 
 ---
 
@@ -223,7 +222,7 @@ The `eventId` is saved in localStorage as `eventDetails`.
 The page shows a visualization of the hall with its sectors (from the `SECTORS` enum). Each sector:
 
 -   Is clickable if it is available for the event
--   When clicked, is saved in the URL (`?eventId=...&sector=...`) and in localStorage
+-   When clicked, is saved in the URL (`?eventId=...&sector=...`)
 -   Is disabled (grey) if it is not available
 
 **The "Wybierz strefę" (Choose a zone) button** navigates to `/blocks?eventId=...&sector=...`.
@@ -262,7 +261,7 @@ The page shows a grid of 100 seats with a legend:
 The user clicks free seats, which are:
 
 -   Saved in the URL (`?seats=1,5,12`)
--   Saved in localStorage as `selected-seats`
+-   Kept only in the URL (`seats=...`)
 
 **The "Przejdź do wyboru biletów" (Go to ticket selection) button** navigates to `/ticket-choice?eventId=...&sector=...&block=...&seats=...`.
 If no seat has been selected, a warning dialog is shown.
@@ -295,8 +294,8 @@ An `OrderWithOutSeats` component is shown with:
 
 **State persistence:**
 
--   `order` (an array of `CartTicket`) → localStorage as `ORDERS`
--   `totalPrice` → localStorage as `totalPrice`
+-   `order` (an array of `CartTicket`) → sessionStorage as `ORDERS`
+-   `totalPrice` → not persisted (sum of `order` prices)
 
 **The "Przejdź do podsumowania" (Go to summary) button** navigates to `/summary?eventId=...`.
 
@@ -323,7 +322,7 @@ The user enters a code and clicks "Użyj kodu" (Use code). The backend returns t
 
 1. Lowers the price of every ticket in `OrderContext` by that percentage
 2. Updates `totalPrice`
-3. Saves the code in localStorage as `code`
+3. Saves the code in sessionStorage as `code`
 
 **Error handling:**
 
@@ -419,7 +418,7 @@ The page shows the purchased tickets as `Ticket` components with:
 ### Key Mechanisms
 
 -   **OrderContext** — carries the cart through the whole purchase process
--   **localStorage** — persists state across reloads (`ORDERS`, `totalPrice`, `sector`, `selected-seats`)
+-   **sessionStorage** — keeps auth data and the cart (`ORDERS`) across reloads in the current tab; sector and seats live in the URL
 -   **URL params** — carry `eventId`, `sector`, `block` and `seats` between steps
 -   **Stripe Checkout** — external payment with a webhook for finalization
 -   **Webhook** — creates the order and tickets, sends an email with a PDF

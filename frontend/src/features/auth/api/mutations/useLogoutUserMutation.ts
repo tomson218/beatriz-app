@@ -18,7 +18,7 @@ const useLogoutUserMutation = () => {
 
 		onSuccess: (data: MessageResponse) => {
 			console.log(data);
-			localStorage.clear();
+			sessionStorage.clear();
 			toast.success('Pomyślnie wylogowano się');
 			setTimeout(() => {
 				navigate('/');

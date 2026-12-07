@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import type { AxiosError } from 'axios';
 import instance from '@/shared/api/apiConfig';
-import { getItemLocalStorage, setItemLocalStorage } from '@/shared/utils/localStorage';
+import { getItemSessionStorage, setItemSessionStorage } from '@/shared/utils/sessionStorage';
 import { apiUrl, server } from '../../../helpers/server';
 
 /** Endpoint that records the Authorization header of every request. */
@@ -33,7 +33,7 @@ const getRejectedStatus = async (request: Promise<unknown>): Promise<number | un
 
 describe('apiConfig request interceptor', () => {
 	it('sends the stored access token as a Bearer token', async () => {
-		setItemLocalStorage('token', 'access-1');
+		setItemSessionStorage('token', 'access-1');
 		const headers = recordAuthorizationHeaders(() => HttpResponse.json({ ok: true }));
 
 		await instance.get('/protected');
@@ -56,7 +56,7 @@ describe('apiConfig request interceptor', () => {
 
 describe('apiConfig response interceptor (401 -> refresh token)', () => {
 	it('refreshes the access token once and retries the request with it', async () => {
-		setItemLocalStorage('token', 'expired-token');
+		setItemSessionStorage('token', 'expired-token');
 		const headers = recordAuthorizationHeaders(authorization =>
 			authorization === 'Bearer fresh-token'
 				? HttpResponse.json({ data: 'secret' })
@@ -67,7 +67,7 @@ describe('apiConfig response interceptor (401 -> refresh token)', () => {
 		);
 
 		const response = await instance.get('/protected');
-		const result = { data: response.data, headers, storedToken: getItemLocalStorage('token') };
+		const result = { data: response.data, headers, storedToken: getItemSessionStorage('token') };
 		const expected = {
 			data: { data: 'secret' },
 			headers: ['Bearer expired-token', 'Bearer fresh-token'],
@@ -78,7 +78,7 @@ describe('apiConfig response interceptor (401 -> refresh token)', () => {
 	});
 
 	it('does not send the expired access token to the refresh endpoint', async () => {
-		setItemLocalStorage('token', 'expired-token');
+		setItemSessionStorage('token', 'expired-token');
 		const refreshHeaders: (string | null)[] = [];
 		recordAuthorizationHeaders(() => HttpResponse.json({ message: 'Unauthorized' }, { status: 401 }));
 		server.use(
@@ -96,7 +96,7 @@ describe('apiConfig response interceptor (401 -> refresh token)', () => {
 	});
 
 	it('rejects with the original 401 when the refresh fails (no endless retry loop)', async () => {
-		setItemLocalStorage('token', 'expired-token');
+		setItemSessionStorage('token', 'expired-token');
 		const headers = recordAuthorizationHeaders(() =>
 			HttpResponse.json({ message: 'Unauthorized' }, { status: 401 }),
 		);
