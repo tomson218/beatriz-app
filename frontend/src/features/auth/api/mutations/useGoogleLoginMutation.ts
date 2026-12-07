@@ -1,4 +1,4 @@
-import { setItemLocalStorage } from '@/shared/utils/localStorage';
+import { setItemSessionStorage } from '@/shared/utils/sessionStorage';
 import axios from 'axios';
 import { useMutation } from '@tanstack/react-query';
 import { isSuccessResponse } from '@/shared/utils/response';
@@ -23,8 +23,8 @@ const useGoogleLoginMutation = () => {
 			console.log(data);
 
 			if (isSuccessResponse(data)) {
-				setItemLocalStorage('user-id', data.data.user._id);
-				localStorage.setItem('token', data.data.accessToken);
+				setItemSessionStorage('user-id', data.data.user._id);
+				setItemSessionStorage('token', data.data.accessToken);
 			}
 
 			toast.success('Pomyślne zalogowanie');

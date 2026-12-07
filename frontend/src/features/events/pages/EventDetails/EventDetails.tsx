@@ -23,10 +23,6 @@ const EventDetails = () => {
 	const [isAddedToFavourite, setIsAddedToFavourite] = useState<boolean>(false);
 
 	useEffect(() => {
-		localStorage.setItem('eventDetails', eventId);
-	}, [eventId]);
-
-	useEffect(() => {
 		if (favouriteEvents) {
 			const isEventInFavourites = favouriteEvents.findIndex(({ _id }) => _id === eventId) !== -1;
 

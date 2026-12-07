@@ -1,4 +1,4 @@
-import { getItemLocalStorage } from '@/shared/utils/localStorage';
+import { getItemSessionStorage } from '@/shared/utils/sessionStorage';
 
 /**
  * Sprawdza czy lista postów forum jest pusta.
@@ -18,9 +18,9 @@ export function hasAnyForumPosts(posts: readonly unknown[]): boolean {
  * Sprawdza czy post należy do zalogowanego użytkownika.
  */
 export function isPostAuthor(userPostId: string): boolean {
-	const storedUserId = localStorage.getItem('user-id');
+	const storedUserId = sessionStorage.getItem('user-id');
 	const hasNoStoredUserId = !storedUserId;
 
 	if (hasNoStoredUserId) return false;
-	return userPostId === getItemLocalStorage<string>('user-id');
+	return userPostId === getItemSessionStorage<string>('user-id');
 }

@@ -11,8 +11,7 @@ const CART = [
 ];
 
 const renderForm = () => {
-	localStorage.setItem('ORDERS', JSON.stringify(CART));
-	localStorage.setItem('totalPrice', JSON.stringify(150));
+	sessionStorage.setItem('ORDERS', JSON.stringify(CART));
 
 	return renderWithProviders(
 		<>
@@ -62,11 +61,11 @@ describe('DiscountCodeForm', () => {
 		await applyCode(user, 'PROMO20');
 		await screen.findByText('Łączna kwota do zapłaty: 120.00 PLN');
 		const result = {
-			prices: JSON.parse(localStorage.getItem('ORDERS') ?? '[]').map((ticket: { price: number }) => ticket.price),
-			totalPrice: JSON.parse(localStorage.getItem('totalPrice') ?? 'null'),
-			code: JSON.parse(localStorage.getItem('code') ?? 'null'),
+			prices: JSON.parse(sessionStorage.getItem('ORDERS') ?? '[]').map((ticket: { price: number }) => ticket.price),
+			code: JSON.parse(sessionStorage.getItem('code') ?? 'null'),
+			storedTotalPrice: sessionStorage.getItem('totalPrice'),
 		};
-		const expected = { prices: [80, 40], totalPrice: 120, code: 'PROMO20' };
+		const expected = { prices: [80, 40], code: 'PROMO20', storedTotalPrice: null };
 
 		expect(result).toEqual(expected);
 	});
@@ -84,6 +83,6 @@ describe('DiscountCodeForm', () => {
 
 		expect(result).toBe(expected);
 		expect(screen.getByText('Łączna kwota do zapłaty: 150.00 PLN')).toBeInTheDocument();
-		expect(localStorage.getItem('code')).toBeNull();
+		expect(sessionStorage.getItem('code')).toBeNull();
 	});
 });

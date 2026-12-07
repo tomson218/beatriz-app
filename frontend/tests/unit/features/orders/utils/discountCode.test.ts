@@ -2,7 +2,7 @@ import { getStoredDiscountCode } from '@/features/orders/utils/discountCode';
 
 describe('getStoredDiscountCode', () => {
 	it('returns the code saved in the cart', () => {
-		localStorage.setItem('code', JSON.stringify('PROMO20'));
+		sessionStorage.setItem('code', JSON.stringify('PROMO20'));
 
 		const result = getStoredDiscountCode();
 		const expected = 'PROMO20';
@@ -17,7 +17,7 @@ describe('getStoredDiscountCode', () => {
 		['null is saved', 'null'],
 		['the value is not valid JSON', 'PROMO20'],
 	])('returns undefined when %s', (_label, stored) => {
-		if (stored !== null) localStorage.setItem('code', stored);
+		if (stored !== null) sessionStorage.setItem('code', stored);
 
 		const result = getStoredDiscountCode();
 

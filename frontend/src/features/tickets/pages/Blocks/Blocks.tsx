@@ -7,14 +7,7 @@ import type { BlockType } from '@beatriz/shared/tickets';
 import useGetEventByIdQuery from '@/features/events/api/queries/useGetEventByIdQuery';
 import { getBlockLabel } from '@/features/tickets/utils/blockLabels';
 import Block from '@/features/tickets/components/Block/Block';
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from '@/shared/components/ui/Dialog/Dialog';
+import ErrorDialog from '@/shared/components/ErrorDialog/ErrorDialog';
 
 interface Params {
 	eventId: EventDto['_id'];
@@ -108,25 +101,12 @@ const Blocks = () => {
 				</Button>
 			</footer>
 
-			<Dialog open={isOpen} onOpenChange={setIsOpen}>
-				<DialogContent className='sm:max-w-md border-red-700 bg-red-600 text-white'>
-					<DialogHeader>
-						<DialogTitle className='text-white'>Brak wybranej strefy!!!</DialogTitle>
-						<DialogDescription className='text-red-50'>
-							Żeby przejść dalej, musisz najpierw wybrać daną strefę.
-						</DialogDescription>
-					</DialogHeader>
-					<DialogFooter>
-						<Button
-							type='button'
-							variant='outline'
-							className='border-white bg-white text-red-700 hover:bg-red-50'
-							onClick={() => setIsOpen(false)}>
-							OK
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+			<ErrorDialog
+				isOpen={isOpen}
+				onOpenChange={setIsOpen}
+				title='Brak wybranej strefy!!!'
+				description='Żeby przejść dalej, musisz najpierw wybrać daną strefę.'
+			/>
 		</main>
 	);
 };

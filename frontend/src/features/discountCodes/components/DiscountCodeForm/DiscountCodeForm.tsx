@@ -6,6 +6,7 @@ import useApplyDiscountCodeMutation from '@/features/discountCodes/api/mutations
 import { useContext } from 'react';
 import OrderContext, { type OrderContextType } from '@/features/orders/context/OrderContext';
 import classes from './DiscountCodeForm.module.css';
+import { getOrderTotal } from '@/features/orders/utils/orderTotal';
 import type { AxiosError } from 'axios';
 
 interface DiscountError {
@@ -44,11 +45,8 @@ const DiscountCodeForm = () => {
 			if (hasDiscount) {
 				setOrder(prevOrder => {
 					const updatedOrder = prevOrder.map(item => ({ ...item, price: item.price * (1 - discount) }));
-					localStorage.setItem('ORDERS', JSON.stringify(updatedOrder));
-					const totalAmount = updatedOrder.reduce((sum, item) => sum + item.price, 0);
-					setTotalPrice(totalAmount);
-					localStorage.setItem('totalPrice', JSON.stringify(totalAmount));
-					localStorage.setItem('code', JSON.stringify(enteredCode));
+					setTotalPrice(getOrderTotal(updatedOrder));
+					sessionStorage.setItem('code', JSON.stringify(enteredCode));
 					return updatedOrder;
 				});
 			}

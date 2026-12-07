@@ -23,16 +23,15 @@ describe('Hall page', () => {
 		expect(result).toBeInTheDocument();
 	});
 
-	it('selects an available sector, remembers it and updates the URL', async () => {
+	it('selects an available sector and keeps it in the URL', async () => {
 		const { user } = renderHall();
 
 		await user.click(await screen.findByText('A'));
 		const result = {
 			info: screen.getByText('Wybrany sektor:').textContent,
 			location: screen.getByTestId('location').textContent,
-			storedSector: localStorage.getItem('sector'),
 		};
-		const expected = { info: 'Wybrany sektor: A', location: '/hall?eventId=event-1&sector=A', storedSector: 'A' };
+		const expected = { info: 'Wybrany sektor: A', location: '/hall?eventId=event-1&sector=A' };
 
 		expect(result).toEqual(expected);
 	});
@@ -44,7 +43,7 @@ describe('Hall page', () => {
 		const result = screen.getByText('Nie wybrano jeszcze sektora');
 
 		expect(result).toBeInTheDocument();
-		expect(localStorage.getItem('sector')).toBeNull();
+		expect(screen.getByTestId('location').textContent).toBe('/hall?eventId=event-1');
 	});
 
 	it('warns when the user tries to continue without choosing a sector', async () => {

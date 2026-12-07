@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { screen } from '@testing-library/react';
 import Login from '@/features/auth/pages/Login/Login';
-import { getItemLocalStorage } from '@/shared/utils/localStorage';
+import { getItemSessionStorage } from '@/shared/utils/sessionStorage';
 import { renderWithProviders } from '../../../../helpers/render';
 import { apiUrl, server } from '../../../../helpers/server';
 
@@ -49,7 +49,7 @@ describe('Login page', () => {
 
 		await fillAndSubmit(user, 'jan@example.com', 'secret-password');
 		await screen.findByText('Pomyślnie zalogowano się');
-		const result = { requestBody, token: getItemLocalStorage('token'), userId: getItemLocalStorage('user-id') };
+		const result = { requestBody, token: getItemSessionStorage('token'), userId: getItemSessionStorage('user-id') };
 		const expected = {
 			requestBody: { email: 'jan@example.com', password: 'secret-password' },
 			token: 'access-1',
@@ -69,7 +69,7 @@ describe('Login page', () => {
 
 		await fillAndSubmit(user, 'jan@example.com', 'wrong-password');
 		await screen.findByText('Logowanie nie powiodło się');
-		const result = getItemLocalStorage('token');
+		const result = getItemSessionStorage('token');
 
 		expect(result).toBeNull();
 	});

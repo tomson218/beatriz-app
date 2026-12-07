@@ -5,14 +5,14 @@ import useSignUpUserMutation from '@/features/auth/api/mutations/useSignUpUserMu
 import useGoogleLoginMutation from '@/features/auth/api/mutations/useGoogleLoginMutation';
 import useFacebookLoginMutation from '@/features/auth/api/mutations/useFacebookLoginMutation';
 import useLogoutUserMutation from '@/features/auth/api/mutations/useLogoutUserMutation';
-import { getItemLocalStorage } from '@/shared/utils/localStorage';
+import { getItemSessionStorage } from '@/shared/utils/sessionStorage';
 import { mockEndpoint, renderQueryHook } from '../../../../helpers/renderQueryHook';
 
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
 const AUTH_RESPONSE = { status: 'success', data: { accessToken: 'access-1', user: { _id: 'user-1' } } };
 
-const session = () => ({ token: getItemLocalStorage('token'), userId: getItemLocalStorage('user-id') });
+const session = () => ({ token: getItemSessionStorage('token'), userId: getItemSessionStorage('user-id') });
 
 /** The auth mutations navigate after a delay; fake timers (that still follow real time for MSW) skip it. */
 const skipRedirectDelay = (ms: number) => act(() => vi.advanceTimersByTime(ms));
@@ -161,9 +161,9 @@ describe('auth API mutations', () => {
 
 	describe('useLogoutUserMutation', () => {
 		it('logs out with the access token, clears the storage and opens the login page', async () => {
-			localStorage.setItem('token', JSON.stringify('access-1'));
-			localStorage.setItem('user-id', JSON.stringify('user-1'));
-			localStorage.setItem('ORDERS', JSON.stringify([]));
+			sessionStorage.setItem('token', JSON.stringify('access-1'));
+			sessionStorage.setItem('user-id', JSON.stringify('user-1'));
+			sessionStorage.setItem('ORDERS', JSON.stringify([]));
 			const requests = mockEndpoint('post', '/auth/logout', { body: { status: 'success', message: 'Bye' } });
 			const { result: hook } = renderQueryHook(() => useLogoutUserMutation(), { route: '/home' });
 
@@ -172,7 +172,7 @@ describe('auth API mutations', () => {
 			await skipRedirectDelay(1000);
 			const result = {
 				authorization: requests[0].authorization,
-				storedKeys: localStorage.length,
+				storedKeys: sessionStorage.length,
 				location: screen.getByTestId('location').textContent,
 			};
 			const expected = { authorization: 'Bearer access-1', storedKeys: 0, location: '/' };
@@ -181,13 +181,13 @@ describe('auth API mutations', () => {
 		});
 
 		it('keeps the session when the logout request fails', async () => {
-			localStorage.setItem('token', JSON.stringify('access-1'));
+			sessionStorage.setItem('token', JSON.stringify('access-1'));
 			mockEndpoint('post', '/auth/logout', { body: { status: 'error' }, status: 500 });
 			const { result: hook } = renderQueryHook(() => useLogoutUserMutation(), { route: '/home' });
 
 			act(() => hook.current.mutate());
 			await waitFor(() => expect(hook.current.isError).toBe(true));
-			const result = { token: getItemLocalStorage('token'), toast: vi.mocked(toast.error).mock.calls[0][0] };
+			const result = { token: getItemSessionStorage('token'), toast: vi.mocked(toast.error).mock.calls[0][0] };
 			const expected = { token: 'access-1', toast: 'Wylogowanie nie powiodło się' };
 
 			expect(result).toEqual(expected);

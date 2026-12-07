@@ -1,13 +1,13 @@
 import { http, HttpResponse } from 'msw';
 import { screen } from '@testing-library/react';
 import ProtectedRoutes from '@/features/auth/components/ProtectedRoutes/ProtectedRoutes';
-import { setItemLocalStorage } from '@/shared/utils/localStorage';
+import { setItemSessionStorage } from '@/shared/utils/sessionStorage';
 import { renderWithProviders } from '../../../../helpers/render';
 import { apiUrl, server } from '../../../../helpers/server';
 
 const logIn = (role: 'user' | 'admin') => {
-	setItemLocalStorage('token', 'access-token');
-	setItemLocalStorage('user-id', 'user-1');
+	setItemSessionStorage('token', 'access-token');
+	setItemSessionStorage('user-id', 'user-1');
 	server.use(http.get(apiUrl('/users/user-1'), () => HttpResponse.json({ data: { user: { _id: 'user-1', role } } })));
 };
 

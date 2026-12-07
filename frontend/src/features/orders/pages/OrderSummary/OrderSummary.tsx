@@ -17,6 +17,8 @@ const OrderSummary = () => {
 
 	const { order } = useContext<OrderContextType>(OrderContext);
 
+	console.log(order);
+
 	const { data: eventDetails, isLoading: isEventDetailsLoading } = useGetEventByIdQuery(eventId);
 
 	const { mutate: createCheckoutSession } = useCreateCheckoutSessionMutation();

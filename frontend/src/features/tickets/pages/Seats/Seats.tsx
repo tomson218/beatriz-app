@@ -4,14 +4,7 @@ import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import useGetOccupiedSeatsQuery from '@/features/tickets/api/queries/useGetOccupiedSeatsQuery';
 import { Button } from '@/shared/components/ui/Button/Button';
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from '@/shared/components/ui/Dialog/Dialog';
+import ErrorDialog from '@/shared/components/ErrorDialog/ErrorDialog';
 import { getBlockLabel } from '@/features/tickets/utils/blockLabels';
 import Seat from '@/features/tickets/components/Seat/Seat';
 import type { BlockType } from '@beatriz/shared/tickets';
@@ -55,8 +48,6 @@ const Seats = () => {
 		setSelectedSeats(updatedSeats);
 		navigate(buildSeatsUrl(location.pathname, eventId, sector, block, updatedSeats), { replace: true });
 	};
-
-	localStorage.setItem('selected-seats', JSON.stringify(selectedSeats));
 
 	if (isOccupiedSeatsLoading) {
 		return <p>Ładowanie...</p>;
@@ -127,7 +118,6 @@ const Seats = () => {
 							size='lg'
 							className={classes.next}
 							onClick={() => {
-								localStorage.setItem('seats', JSON.stringify(selectedSeats));
 								if (hasNoSelectedSeats(selectedSeats)) {
 									setIsOpen(true);
 								}
@@ -138,25 +128,12 @@ const Seats = () => {
 				</nav>
 			</footer>
 
-			<Dialog open={isOpen} onOpenChange={setIsOpen}>
-				<DialogContent className='sm:max-w-md border-red-700 bg-red-600 text-white'>
-					<DialogHeader>
-						<DialogTitle className='text-white'>Brak wybranego miejsca!!!</DialogTitle>
-						<DialogDescription className='text-red-50'>
-							Żeby przejść dalej, musisz najpierw wybrać przynajmniej jedno miejsce siedzące.
-						</DialogDescription>
-					</DialogHeader>
-					<DialogFooter>
-						<Button
-							type='button'
-							variant='outline'
-							className='border-white bg-white text-red-700 hover:bg-red-50'
-							onClick={() => setIsOpen(false)}>
-							OK
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+			<ErrorDialog
+				isOpen={isOpen}
+				onOpenChange={setIsOpen}
+				title='Brak wybranego miejsca!!!'
+				description='Żeby przejść dalej, musisz najpierw wybrać przynajmniej jedno miejsce siedzące.'
+			/>
 		</section>
 	);
 };

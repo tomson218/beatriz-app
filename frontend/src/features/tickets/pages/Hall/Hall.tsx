@@ -3,14 +3,7 @@ import classes from './Hall.module.css';
 import { useEffect, useState } from 'react';
 import useGetEventByIdQuery from '@/features/events/api/queries/useGetEventByIdQuery';
 import { Button } from '@/shared/components/ui/Button/Button';
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from '@/shared/components/ui/Dialog/Dialog';
+import ErrorDialog from '@/shared/components/ErrorDialog/ErrorDialog';
 import Sector from '@/features/tickets/components/Sector/Sector';
 import { SECTORS } from '@beatriz/shared/enums/sectors';
 import { isSectorAvailable, buildBlocksUrl } from '@/features/tickets/utils/sector';
@@ -42,8 +35,6 @@ const Hall = () => {
 
 		const newUrl = `${location.pathname}?eventId=${eventId}&sector=${sector}`;
 		navigate(newUrl, { replace: true });
-
-		localStorage.setItem('sector', sector);
 	};
 
 	if (isEventLoading) {
@@ -65,8 +56,8 @@ const Hall = () => {
 		<main>
 			<h1 className={classes.title}>Wybierz odpowiedni sektor hali</h1>
 			<section className={classes.container}>
-				<figure className={classes['hala-container']}>
-					<div className={classes['hala-grid']}>
+				<figure className={classes['hall-container']}>
+					<div className={classes['hall-grid']}>
 						{SECTORS.map((sectorName, index) => (
 							<Sector
 								key={sectorName}
@@ -78,7 +69,7 @@ const Hall = () => {
 							/>
 						))}
 
-						<div className={classes.hala}></div>
+						<div className={classes.hall}></div>
 					</div>
 				</figure>
 			</section>
@@ -118,25 +109,12 @@ const Hall = () => {
 				</nav>
 			</footer>
 
-			<Dialog open={isOpen} onOpenChange={setIsOpen}>
-				<DialogContent className='sm:max-w-md border-red-700 bg-red-600 text-white'>
-					<DialogHeader>
-						<DialogTitle className='text-white'>Brak wybranego sektora hali!!!</DialogTitle>
-						<DialogDescription className='text-red-50'>
-							Żeby przejść dalej, musisz najpierw wybrać sektor hali.
-						</DialogDescription>
-					</DialogHeader>
-					<DialogFooter>
-						<Button
-							type='button'
-							variant='outline'
-							className='border-white bg-white text-red-700 hover:bg-red-50'
-							onClick={() => setIsOpen(false)}>
-							OK
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+			<ErrorDialog
+				isOpen={isOpen}
+				onOpenChange={setIsOpen}
+				title='Brak wybranego sektora hali!!!'
+				description='Żeby przejść dalej, musisz najpierw wybrać sektor hali.'
+			/>
 		</main>
 	);
 };

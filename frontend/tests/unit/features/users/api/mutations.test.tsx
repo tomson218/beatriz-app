@@ -12,7 +12,7 @@ describe('users API mutations', () => {
 
 	describe('useUpdateUserDetailsMutation', () => {
 		it("updates the logged-in user's details with the access token", async () => {
-			localStorage.setItem('token', JSON.stringify('access-1'));
+			sessionStorage.setItem('token', JSON.stringify('access-1'));
 			const changes = { username: 'janek', email: 'janek@example.com' };
 			const requests = mockEndpoint('patch', '/users/me', {
 				body: { status: 'success', data: { user: { _id: 'user-1', ...changes } } },

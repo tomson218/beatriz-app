@@ -1,0 +1,16 @@
+.countdown,
+.countdown-urgent,
+.countdown-expired {
+	font-size: 0.9rem;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.countdown {
+	color: #b45309;
+}
+
+.countdown-urgent,
+.countdown-expired {
+	color: #dc2626;
+}

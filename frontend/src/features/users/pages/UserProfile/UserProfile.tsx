@@ -3,11 +3,11 @@ import Loader from '@/shared/components/libs/Loader/Loader';
 import classes from './UserProfile.module.css';
 
 import { Button } from '@/shared/components/ui/Button/Button';
-import { getItemLocalStorage } from '@/shared/utils/localStorage';
+import { getItemSessionStorage } from '@/shared/utils/sessionStorage';
 import { ASSET_BASE_URL } from '@/shared/api/apiConfig';
 
 const UserProfile = () => {
-	const userId: string | null = getItemLocalStorage<string>('user-id');
+	const userId: string | null = getItemSessionStorage<string>('user-id');
 
 	const { data: userDetails, isLoading: isUserLoading } = useGetUserByIdQuery(userId ?? '');
 

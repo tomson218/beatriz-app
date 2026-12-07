@@ -1,0 +1,21 @@
+.tickets-prices {
+	display: grid;
+	grid-template-columns: 1fr 1fr 1fr;
+	gap: 1rem;
+}
+
+.prices-heading {
+	margin-bottom: 15px;
+	text-align: center;
+}
+
+@media (max-width: 768px) {
+	.tickets-prices {
+		grid-template-columns: 1fr;
+	}
+
+	.tickets-prices > div {
+		margin: 0 auto;
+		width: 100%;
+	}
+}

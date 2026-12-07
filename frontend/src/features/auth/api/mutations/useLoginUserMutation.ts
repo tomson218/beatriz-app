@@ -5,7 +5,7 @@ import type { AuthResponse, LoginRequest } from '@beatriz/shared/auth';
 import { API_URL } from '@/shared/api/apiConfig';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { setItemLocalStorage } from '@/shared/utils/localStorage';
+import { setItemSessionStorage } from '@/shared/utils/sessionStorage';
 
 const useLoginUserMutation = () => {
 	const navigate = useNavigate();
@@ -24,9 +24,9 @@ const useLoginUserMutation = () => {
 				throw new Error(data.message);
 			}
 			console.log(data);
-			setItemLocalStorage('token', data.data.accessToken);
+			setItemSessionStorage('token', data.data.accessToken);
 			document.cookie = 'token=' + data.data.accessToken;
-			setItemLocalStorage('user-id', data.data.user._id);
+			setItemSessionStorage('user-id', data.data.user._id);
 			toast.success('Pomyślnie zalogowano się');
 			setTimeout(() => {
 				navigate('/home');
