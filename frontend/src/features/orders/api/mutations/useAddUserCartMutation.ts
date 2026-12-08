@@ -13,13 +13,12 @@ const useAddUserCartMutation = () => {
 
 	return useMutation({
 		mutationFn: addUserCart,
-		onSuccess: (data: AddCartResponse) => {
-			console.log(data);
+		onSuccess: () => {
 			toast.success('Pomyślnie dodano do koszyka');
 		},
 
 		onError: (error: unknown) => {
-			console.log(error);
+			console.error(error);
 			toast.error('Nie udało się dodać do koszyka');
 		},
 	});

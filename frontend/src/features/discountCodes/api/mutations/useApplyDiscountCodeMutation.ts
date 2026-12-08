@@ -12,13 +12,12 @@ const useApplyDiscountCodeMutation = () => {
 
 	return useMutation({
 		mutationFn: applyDiscountCode,
-		onSuccess: (data: ApplyDiscountCodeResponse) => {
-			console.log(data);
+		onSuccess: () => {
 			toast.success('Pomyślnie zastosowany rabat');
 		},
 
 		onError: (error: unknown) => {
-			console.log(error);
+			console.error(error);
 			toast.error('Nie udało się zastosować rabatu');
 		},
 	});

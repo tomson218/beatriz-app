@@ -1,13 +1,13 @@
-import { getItemSessionStorage } from '@/shared/utils/sessionStorage';
+import { getUserId } from '@/features/auth/utils/session';
 import useGetUserOrdersQuery from '@/features/orders/api/queries/useGetUserOrdersQuery';
 import Loader from '@/shared/components/libs/Loader/Loader';
-import { formattedDate, formattedTime } from '@/shared/utils/formatting-date';
+import { formattedDateTime } from '@/shared/utils/formatting-date';
 import OrderCard from '@/features/orders/components/OrderCard/OrderCard';
 import type { OrderDto } from '@beatriz/shared/orders';
 import classes from './UserOrders.module.css';
 
 const UserOrders = () => {
-	const userId = getItemSessionStorage<string>('user-id');
+	const userId = getUserId();
 
 	const { data: userOrders, isLoading: isUserOrdersLoading } = useGetUserOrdersQuery(userId);
 
@@ -24,11 +24,9 @@ const UserOrders = () => {
 			)}
 
 			{userOrders &&
-				userOrders.map((order: OrderDto) => {
-					const date = `${formattedDate(new Date(order.date))} ${formattedTime(new Date(order.date))}`;
-
-					return <OrderCard key={order._id} order={order} date={date} />;
-				})}
+				userOrders.map((order: OrderDto) => (
+					<OrderCard key={order._id} order={order} date={formattedDateTime(order.date)} />
+				))}
 		</main>
 	);
 };

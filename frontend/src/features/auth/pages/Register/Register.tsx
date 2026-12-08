@@ -1,17 +1,18 @@
-import { Link } from 'react-router-dom';
-import { useForm, SubmitHandler } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import useSignUpUserMutation from '@/features/auth/api/mutations/useSignUpUserMutation';
-import classes from './Register.module.css';
-import { Button } from '@/shared/components/ui/Button/Button';
-import Divider from '@mui/material/Divider';
+import AuthLayout from '@/features/auth/components/AuthLayout/AuthLayout';
+import { EMAIL_RULES, MIN_FIELD_LENGTH, PASSWORD_RULES, requiredMinLength } from '@/features/auth/utils/validation';
 import Form from '@/shared/components/Form/Form';
-import { Toaster } from 'react-hot-toast';
-import SocialMediaLogin from '@/features/auth/components/SocialMediaLogin/SocialMediaLogin';
 import type { SignUpInputs } from '@beatriz/shared/auth';
 
-const Register = () => {
-	const { mutate: newUser } = useSignUpUserMutation();
+const NAME_FIELDS = [
+	{ id: 'username', label: 'Nazwa użytkownika', required: 'Nazwa użytkownika jest wymagana' },
+	{ id: 'firstName', label: 'Imię', required: 'Imię jest wymagane' },
+	{ id: 'lastName', label: 'Nazwisko', required: 'Nazwisko jest wymagane' },
+] as const;
 
+const Register = () => {
+	const { mutate: signUpUser } = useSignUpUserMutation();
 	const {
 		register,
 		handleSubmit,
@@ -19,125 +20,57 @@ const Register = () => {
 		formState: { errors },
 	} = useForm<SignUpInputs>();
 
-	const onSubmit: SubmitHandler<SignUpInputs> = data => {
-		newUser(data);
-	};
-
 	return (
-		<>
-			<main className={classes.container}>
-				<aside className={classes.image}></aside>
-				<section className={classes.forms}>
-					<h1 className={classes.title}>Zarejestruj się</h1>
-					<Form onSubmit={handleSubmit(onSubmit)} className={classes['login-form']}>
-						<Form.Input
-							labelText='Nazwa użytkownika'
-							inputId='username'
-							placeholder='Nazwa użytkownika'
-							register={register}
-							errorMessage={errors.username && errors.username.message}
-							validation={{
-								required: 'Nazwa użytkownika jest wymagana',
-								minLength: {
-									value: 8,
-									message: 'Nazwa użytkownika musi składać się z co najmniej 8 znaków',
-								},
-							}}
-						/>
-
-						<Form.Input
-							labelText='Imię'
-							inputId='firstName'
-							placeholder='Imię'
-							register={register}
-							errorMessage={errors.firstName && errors.firstName.message}
-							validation={{
-								required: 'Imię jest wymagane',
-								minLength: {
-									value: 8,
-									message: 'Imię musi składać się z co najmniej 8 znaków',
-								},
-							}}
-						/>
-
-						<Form.Input
-							labelText='Nazwisko'
-							inputId='lastName'
-							placeholder='Nazwisko'
-							register={register}
-							errorMessage={errors.lastName && errors.lastName.message}
-							validation={{
-								required: 'Nazwisko jest wymagane',
-								minLength: {
-									value: 8,
-									message: 'Nazwisko musi składać się z co najmniej 8 znaków',
-								},
-							}}
-						/>
-
-						<Form.Input
-							labelText='Email'
-							inputId='email'
-							type='email'
-							placeholder='E-mail'
-							register={register}
-							errorMessage={errors.email && errors.email.message}
-							validation={{
-								required: 'Adres e-mail jest wymaggany',
-								minLength: {
-									value: 8,
-									message: 'Adres e-mail musi zawierać co najmniej 8 znaków',
-								},
-							}}
-						/>
-						<Form.Input
-							labelText='Hasło'
-							inputId='password'
-							type='password'
-							placeholder='Hasło'
-							register={register}
-							errorMessage={errors.password && errors.password.message}
-							validation={{
-								required: 'Hasło jest wymagane',
-								minLength: {
-									value: 8,
-									message: 'Hasło musi składać się z co najmniej 8 znaków',
-								},
-							}}
-						/>
-
-						<Form.Input
-							labelText='Potwiedzenie hasła'
-							inputId='passwordConfirm'
-							type='password'
-							placeholder='Potwiedzenie hasła'
-							register={register}
-							errorMessage={errors.passwordConfirm && errors.passwordConfirm.message}
-							validation={{
-								required: 'Potwierdzenie hasła jest wymagane',
-								validate: value => value === watch('password') || 'Hasła nie są takie same',
-							}}
-						/>
-
-						<Form.Button content='Utwórz konto' className='w-full mt-6' />
-					</Form>
-
-					<Divider
-						sx={{ width: '400px', textAlign: 'center', borderBottom: '1px solid #ccc', margin: '2rem 0' }}>
-						<span className={classes['divider-span']}>LUB</span>
-					</Divider>
-					<SocialMediaLogin />
-
-					<footer className={classes['no-account']}>
-						<p>Masz już konto?</p>
-						<Button variant='link' asChild>
-							<Link to='/'>Zaloguj się</Link>
-						</Button>
-					</footer>
-				</section>
-				<Toaster position='bottom-right' reverseOrder={false} />
-			</main>
-		</>
+		<AuthLayout
+			title='Zarejestruj się'
+			onSubmit={handleSubmit(data => signUpUser(data))}
+			footer={{ text: 'Masz już konto?', linkTo: '/', linkLabel: 'Zaloguj się' }}>
+			{NAME_FIELDS.map(({ id, label, required }) => (
+				<Form.Input
+					key={id}
+					labelText={label}
+					inputId={id}
+					placeholder={label}
+					register={register}
+					errorMessage={errors[id]?.message}
+					validation={requiredMinLength(
+						required,
+						`${label} musi składać się z co najmniej ${MIN_FIELD_LENGTH} znaków`,
+					)}
+				/>
+			))}
+			<Form.Input
+				labelText='Email'
+				inputId='email'
+				type='email'
+				placeholder='E-mail'
+				register={register}
+				errorMessage={errors.email?.message}
+				validation={EMAIL_RULES}
+			/>
+			<Form.Input
+				labelText='Hasło'
+				inputId='password'
+				type='password'
+				placeholder='Hasło'
+				register={register}
+				errorMessage={errors.password?.message}
+				validation={PASSWORD_RULES}
+			/>
+			<Form.Input
+				labelText='Potwierdzenie hasła'
+				inputId='passwordConfirm'
+				type='password'
+				placeholder='Potwierdzenie hasła'
+				register={register}
+				errorMessage={errors.passwordConfirm?.message}
+				validation={{
+					required: 'Potwierdzenie hasła jest wymagane',
+					validate: value => value === watch('password') || 'Hasła nie są takie same',
+				}}
+			/>
+			<Form.Button content='Utwórz konto' className='w-full mt-6' />
+		</AuthLayout>
 	);
 };
 

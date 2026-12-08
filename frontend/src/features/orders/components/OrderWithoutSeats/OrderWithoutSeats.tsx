@@ -7,6 +7,7 @@ import { getOrderTotal } from '@/features/orders/utils/orderTotal';
 import type { EventDto } from '@beatriz/shared/events';
 import type { BlockType, TicketType } from '@beatriz/shared/tickets';
 import type { CartTicket } from '@beatriz/shared/orders';
+import { TICKET_TYPES } from '@beatriz/shared/enums/ticketTypes';
 
 type TicketCounts = Record<TicketType, number>;
 
@@ -16,6 +17,10 @@ interface OrderWithoutSeatsProps {
 	sector: string;
 	onChangeIsError: (value: boolean) => void;
 }
+
+const countAllTickets = (counts: TicketCounts): number => {
+	return counts.normal + counts.VIP + counts.child;
+};
 
 const shouldMoveTicketFromNormal = (prevCounts: TicketCounts, type: TicketType) => {
 	return prevCounts.normal > 0 && type !== 'normal';
@@ -32,10 +37,10 @@ const OrderWithOutSeats = ({ eventDetails, block, sector, onChangeIsError }: Ord
 		VIP: 0,
 	});
 
-	const isError = totalTickets - Object.values(countTickets).reduce((a, b) => a + b, 0) !== 0;
+	// The ticket types must add up to the chosen total.
+	const isError = countAllTickets(countTickets) !== totalTickets;
 
-	const canAllocateTicket = (prevCounts: TicketCounts) =>
-		Object.values(prevCounts).reduce((sum, count) => sum + count, 0) < totalTickets;
+	const canAllocateTicket = (prevCounts: TicketCounts) => countAllTickets(prevCounts) < totalTickets;
 
 	useEffect(() => {
 		onChangeIsError(isError);
@@ -91,16 +96,12 @@ const OrderWithOutSeats = ({ eventDetails, block, sector, onChangeIsError }: Ord
 	};
 
 	useEffect(() => {
-		const newOrder: CartTicket[] = (Object.entries(countTickets) as [TicketType, number][]).flatMap(
-			([type, count]) =>
-				Array.from({ length: count }, () => ({
-					eventId: eventDetails._id,
-					price: priceOf(type),
-					sector: sector,
-					block: block,
-					type,
-				})),
-		);
+		// One cart ticket per chosen ticket, e.g. 2 normal + 1 child gives 3 tickets.
+		const createTickets = (type: TicketType): CartTicket[] => {
+			const ticket = { eventId: eventDetails._id, price: priceOf(type), sector, block, type };
+			return Array.from({ length: countTickets[type] }, () => ({ ...ticket }));
+		};
+		const newOrder = [...createTickets('normal'), ...createTickets('VIP'), ...createTickets('child')];
 
 		setOrder(newOrder);
 		setTotalPrice(getOrderTotal(newOrder));
@@ -125,11 +126,11 @@ const OrderWithOutSeats = ({ eventDetails, block, sector, onChangeIsError }: Ord
 
 			<h3 className={classes['section-title']}>Wybierz liczbę danych typów biletów</h3>
 
-			{(Object.entries(prices) as [TicketType, number][]).map(([type, price]) => (
+			{TICKET_TYPES.map(type => (
 				<TicketTypeCounter
 					key={type}
 					type={type}
-					price={price}
+					price={priceOf(type)}
 					count={countTickets[type]}
 					onIncrement={handleIncrement}
 					onDecrement={handleDecrement}

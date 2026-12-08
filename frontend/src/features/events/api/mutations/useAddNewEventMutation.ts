@@ -13,13 +13,12 @@ const useAddNewEventMutation = () => {
 
 	return useMutation({
 		mutationFn: addNewEvent,
-		onSuccess: (data: EventResponse) => {
-			console.log(data);
+		onSuccess: () => {
 			toast.success('Pomyślnie dodano wydarzenie');
 		},
 
 		onError: (error: Error) => {
-			console.log(`${error}`);
+			console.error(error);
 			toast.error('Nie udało się dodać wydarzenia');
 		},
 	});

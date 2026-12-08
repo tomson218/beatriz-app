@@ -27,7 +27,7 @@ const useCreateCheckoutSessionMutation = () => {
 		},
 
 		onError: (error: unknown) => {
-			console.log(error);
+			console.error(error);
 			toast.error('Nieudane utworzenie sesji realizacji zakupu');
 		},
 	});

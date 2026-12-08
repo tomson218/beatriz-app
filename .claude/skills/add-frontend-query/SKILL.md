@@ -34,13 +34,13 @@ const useGetThingQuery = (id: ThingDto['_id']) => {
 export default useGetThingQuery;
 ```
 
-Add the key to `frontend/src/shared/api/queryKeys.ts` using the existing factory shape:
+Add the key to `frontend/src/shared/api/queryKeys.ts` as plain arrays, in the same shape as the others:
 
 ```ts
 things: {
-	all: ['things'] as const,
-	list: () => [...queryKeys.things.all, 'list'] as const,
-	detail: (id: ThingDto['_id']) => [...queryKeys.things.all, 'detail', id] as const,
+	all: ['things'], // only if a mutation refreshes every "things" query
+	list: () => ['things', 'list'],
+	detail: (thingId: string) => ['things', 'detail', thingId],
 },
 ```
 

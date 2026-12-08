@@ -77,7 +77,9 @@ export const mockEndpoint = (
 				authorization: request.headers.get('Authorization'),
 			});
 
-			return status === 204 ? new HttpResponse(null, { status }) : HttpResponse.json(body as JsonBodyType, { status });
+			return status === 204
+				? new HttpResponse(null, { status })
+				: HttpResponse.json(body as JsonBodyType, { status });
 		}),
 	);
 

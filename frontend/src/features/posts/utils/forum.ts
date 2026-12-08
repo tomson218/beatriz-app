@@ -1,26 +1,11 @@
-import { getItemSessionStorage } from '@/shared/utils/sessionStorage';
+import { getUserId } from '@/features/auth/utils/session';
 
-/**
- * Sprawdza czy lista postów forum jest pusta.
- */
-export function hasNoForumPosts(posts: readonly unknown[]): boolean {
-	return posts.length === 0;
-}
+/** True when the message has no text besides whitespace. */
+export const isEmptyMessage = (message: string): boolean => message.trim() === '';
 
-/**
- * Sprawdza czy lista postów forum zawiera co najmniej jeden post.
- */
-export function hasAnyForumPosts(posts: readonly unknown[]): boolean {
-	return !hasNoForumPosts(posts);
-}
+/** True when the post was written by the logged-in user. */
+export const isPostAuthor = (postUserId: string): boolean => {
+	const userId = getUserId();
 
-/**
- * Sprawdza czy post należy do zalogowanego użytkownika.
- */
-export function isPostAuthor(userPostId: string): boolean {
-	const storedUserId = sessionStorage.getItem('user-id');
-	const hasNoStoredUserId = !storedUserId;
-
-	if (hasNoStoredUserId) return false;
-	return userPostId === getItemSessionStorage<string>('user-id');
-}
+	return userId !== null && postUserId === userId;
+};

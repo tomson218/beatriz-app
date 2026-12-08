@@ -1,19 +1,10 @@
-import Router from './Router.tsx';
 import { OrderContextProvider } from '@/features/orders/context/OrderContext.tsx';
-import { UserContextProvider } from '@/features/auth/context/UserContext.tsx';
-import { MantineProvider } from '@mantine/core';
+import Router from './Router.tsx';
 
-function App() {
-	return (
-		<>
-			<UserContextProvider>
-				<OrderContextProvider>
-					<MantineProvider>
-						<Router />
-					</MantineProvider>
-				</OrderContextProvider>
-			</UserContextProvider>
-		</>
-	);
-}
+const App = () => (
+	<OrderContextProvider>
+		<Router />
+	</OrderContextProvider>
+);
+
 export default App;

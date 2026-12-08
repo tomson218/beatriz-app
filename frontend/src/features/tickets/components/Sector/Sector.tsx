@@ -1,11 +1,12 @@
+import type { SectorName } from '@beatriz/shared/tickets';
 import classes from './Sector.module.css';
 
 interface SectorProps {
-	sectorName: string;
+	sectorName: SectorName;
 	isSelected: boolean;
 	isDisabled: boolean;
 	index: number;
-	onClick: (sectorName: string) => void;
+	onClick: (sectorName: SectorName) => void;
 }
 
 const Sector = ({ sectorName, isSelected, isDisabled, index, onClick }: SectorProps) => {

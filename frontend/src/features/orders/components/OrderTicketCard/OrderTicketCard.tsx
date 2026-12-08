@@ -3,33 +3,30 @@ import { parseEventDate } from '@/features/events/utils/eventDate';
 import { getNameTypeTicket, getNameBlock } from '@/features/tickets/utils/namingTicket';
 import type { EventDto } from '@beatriz/shared/events';
 import type { CartTicket } from '@beatriz/shared/orders';
-import type { TicketType } from '@beatriz/shared/tickets';
+import { TICKET_TYPES } from '@beatriz/shared/enums/ticketTypes';
 import { Label } from '@/shared/components/ui/Label/Label';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/shared/components/ui/Select/Select';
-import classes from './Order.module.css';
-import { ASSET_BASE_URL } from '@/shared/api/apiConfig';
+import { getEventImageUrl } from '@/shared/utils/imageUrl';
+import classes from './OrderTicketCard.module.css';
 
-/** What the card shows about a ticket: where the seat is (the price and type come as separate props). */
-export type OrderTicketView = Pick<CartTicket, 'eventId' | 'sector' | 'block'> & { seat?: string };
-
-interface OrderProps {
-	ticket: OrderTicketView;
+interface OrderTicketCardProps {
+	ticket: CartTicket;
 	eventDetails: EventDto | undefined;
 	onChangePrice?: (price: number) => void;
-	price: number;
 	isChoice?: boolean;
 	isSummary?: boolean;
-	type: TicketType;
 }
 
-const Order = ({ ticket, eventDetails, onChangePrice, price, isChoice, isSummary, type }: OrderProps) => {
-	const isEventDetailsMissing = !eventDetails || !eventDetails.prices || price == null;
-	if (isEventDetailsMissing) {
+/** One ticket of the cart; on the ticket choice page it also lets the user pick the ticket type. */
+const OrderTicketCard = ({ ticket, eventDetails, onChangePrice, isChoice, isSummary }: OrderTicketCardProps) => {
+	const prices = eventDetails?.prices;
+	if (!eventDetails || !prices) {
 		return <p>Ładowanie szczegółów zamówienia...</p>;
 	}
 
 	const eventDate = parseEventDate(eventDetails.date);
-	const typeTicket = getNameTypeTicket(type);
+	const ticketTypeName = getNameTypeTicket(ticket.type);
+	const price = ticket.price;
 
 	return (
 		<article className={classes['order-item']}>
@@ -40,7 +37,7 @@ const Order = ({ ticket, eventDetails, onChangePrice, price, isChoice, isSummary
 				Data: {formattedDate(eventDate)} o {formattedTime(eventDate)}
 			</p>
 			<figure>
-				<img src={`${ASSET_BASE_URL}/images/events/${eventDetails.image}`} alt={eventDetails.name} />
+				<img src={getEventImageUrl(eventDetails.image)} alt={eventDetails.name} />
 			</figure>
 			<section>
 				<p>
@@ -49,14 +46,14 @@ const Order = ({ ticket, eventDetails, onChangePrice, price, isChoice, isSummary
 				<p>
 					<strong>Strefa:</strong> {getNameBlock(ticket.block)}
 				</p>
-				{ticket.seat && (
+				{ticket.seating && (
 					<p>
-						<strong>Miejsce:</strong> {ticket.seat}
+						<strong>Miejsce:</strong> {ticket.seating}
 					</p>
 				)}
 				{isSummary && (
 					<p>
-						<strong>Rodzaj biletu:</strong> {typeTicket}
+						<strong>Rodzaj biletu:</strong> {ticketTypeName}
 						<br />
 						<strong>Cena:</strong> {price.toFixed(2)} PLN
 					</p>
@@ -70,13 +67,14 @@ const Order = ({ ticket, eventDetails, onChangePrice, price, isChoice, isSummary
 							<SelectValue />
 						</SelectTrigger>
 						<SelectContent>
-							{Object.entries(eventDetails.prices ?? {})
-								.filter((entry): entry is [string, number] => typeof entry[1] === 'number')
-								.map(([k, v]) => (
-									<SelectItem key={k} value={v.toString()}>
-										{getNameTypeTicket(k as TicketType)}: {v.toFixed(2)} PLN
+							{TICKET_TYPES.map(type => {
+								const typePrice = prices[type] ?? 0;
+								return (
+									<SelectItem key={type} value={typePrice.toString()}>
+										{getNameTypeTicket(type)}: {typePrice.toFixed(2)} PLN
 									</SelectItem>
-								))}
+								);
+							})}
 						</SelectContent>
 					</Select>
 				</>
@@ -85,4 +83,4 @@ const Order = ({ ticket, eventDetails, onChangePrice, price, isChoice, isSummary
 	);
 };
 
-export default Order;
+export default OrderTicketCard;

@@ -1,3 +1,5 @@
+import type { CartTicket } from '@beatriz/shared/orders';
+
 /** Zwraca kod rabatowy zastosowany w koszyku. Ceny i rabat i tak wylicza serwer. */
 export const getStoredDiscountCode = (): string | undefined => {
 	try {
@@ -7,4 +9,12 @@ export const getStoredDiscountCode = (): string | undefined => {
 	} catch {
 		return undefined;
 	}
+};
+
+/** Returns a copy of the order with every ticket price lowered by `discount` (e.g. 0.2 = 20% off). */
+export const applyDiscount = (order: CartTicket[], discount: number): CartTicket[] => {
+	return order.map(ticket => {
+		const discountedPrice = ticket.price * (1 - discount);
+		return { ...ticket, price: discountedPrice };
+	});
 };

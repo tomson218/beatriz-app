@@ -1,7 +1,13 @@
 import type { CartTicket } from '@beatriz/shared/orders';
 import { getOrderTotal } from '@/features/orders/utils/orderTotal';
 
-const ticket = (price: number): CartTicket => ({ eventId: 'event-1', sector: 'A', block: 'blue', price, type: 'normal' });
+const ticket = (price: number): CartTicket => ({
+	eventId: 'event-1',
+	sector: 'A',
+	block: 'blue',
+	price,
+	type: 'normal',
+});
 
 describe('getOrderTotal', () => {
 	it('sums the ticket prices', () => {

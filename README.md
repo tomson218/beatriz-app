@@ -146,7 +146,7 @@ beatriz-app/
 ## Key Technologies
 
 -   **Backend**: Express, Mongoose, Stripe, JWT, Nodemailer, Swagger
--   **Frontend**: React 18, Vite, TypeScript, TanStack Query, React Router, Mantine, Shadcn/ui, TailwindCSS
+-   **Frontend**: React 18, Vite, TypeScript, TanStack Query, React Router, Shadcn/ui, TailwindCSS
 -   **Shared**: Mongoose (schemas), bcryptjs, validator
 
 ## Screenshots

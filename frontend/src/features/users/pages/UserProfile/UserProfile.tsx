@@ -1,38 +1,47 @@
+import { Link } from 'react-router-dom';
 import useGetUserByIdQuery from '@/features/users/api/queries/useGetUserByIdQuery';
+import { getUserId } from '@/features/auth/utils/session';
 import Loader from '@/shared/components/libs/Loader/Loader';
+import { Button } from '@/shared/components/ui/Button/Button';
+import { getUserImageUrl } from '@/shared/utils/imageUrl';
 import classes from './UserProfile.module.css';
 
-import { Button } from '@/shared/components/ui/Button/Button';
-import { getItemSessionStorage } from '@/shared/utils/sessionStorage';
-import { ASSET_BASE_URL } from '@/shared/api/apiConfig';
-
 const UserProfile = () => {
-	const userId: string | null = getItemSessionStorage<string>('user-id');
-
-	const { data: userDetails, isLoading: isUserLoading } = useGetUserByIdQuery(userId ?? '');
+	const { data: userDetails, isLoading: isUserLoading } = useGetUserByIdQuery(getUserId() ?? '');
 
 	if (isUserLoading) {
 		return <Loader />;
 	}
+
+	const details = [
+		{ label: 'Nazwa użytkownika', value: userDetails?.username },
+		{ label: 'Imię', value: userDetails?.firstName },
+		{ label: 'Nazwisko', value: userDetails?.lastName },
+		{ label: 'E-mail', value: userDetails?.email },
+	];
 
 	return (
 		<main className={classes['user-profile-page']}>
 			<h1 className={classes.title}>Profil użytkownika</h1>
 			<figure className={classes['user-photo-wrapper']}>
 				<img
-					src={`${ASSET_BASE_URL}/images/users/${userDetails?.photo}`}
+					src={getUserImageUrl(userDetails?.photo)}
 					alt='Zdjęcie profilu'
 					className={classes['user-photo']}
 				/>
 			</figure>
 			<ul className={classes.list}>
-				<li className={classes['list-item']}>Nazwa użytkownika: {userDetails?.username}</li>
-				<li className={classes['list-item']}>Imię: {userDetails?.firstName}</li>
-				<li className={classes['list-item']}>Nazwisko: {userDetails?.lastName}</li>
-				<li className={classes['list-item']}>E-mail: {userDetails?.email}</li>
+				{details.map(({ label, value }) => (
+					<li key={label} className={classes['list-item']}>
+						{label}: {value}
+					</li>
+				))}
 			</ul>
 			<nav className={classes['button-group']}>
-				<Button className={classes['profile-button']}>Edytuj</Button>
+				<Button asChild className={classes['profile-button']}>
+					<Link to='/update-userdetails'>Edytuj</Link>
+				</Button>
+				{/* TODO: wire to DELETE /users/me (needs a confirmation dialog). */}
 				<Button variant='destructive' className={classes['profile-button']}>
 					Usuń
 				</Button>

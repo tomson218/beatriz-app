@@ -7,6 +7,7 @@ import { useContext } from 'react';
 import OrderContext, { type OrderContextType } from '@/features/orders/context/OrderContext';
 import classes from './DiscountCodeForm.module.css';
 import { getOrderTotal } from '@/features/orders/utils/orderTotal';
+import { applyDiscount } from '@/features/orders/utils/discountCode';
 import type { AxiosError } from 'axios';
 
 interface DiscountError {
@@ -15,7 +16,7 @@ interface DiscountError {
 }
 
 const DiscountCodeForm = () => {
-	const { setOrder, totalPrice, setTotalPrice } = useContext<OrderContextType>(OrderContext);
+	const { order, setOrder, totalPrice, setTotalPrice } = useContext<OrderContextType>(OrderContext);
 
 	const discountRef = useRef<HTMLInputElement>(null);
 
@@ -40,15 +41,12 @@ const DiscountCodeForm = () => {
 			const response = await applyDiscountCode({ enteredCode, totalPrice });
 
 			const discount = response.data?.discount;
-			const hasDiscount = !!discount;
 
-			if (hasDiscount) {
-				setOrder(prevOrder => {
-					const updatedOrder = prevOrder.map(item => ({ ...item, price: item.price * (1 - discount) }));
-					setTotalPrice(getOrderTotal(updatedOrder));
-					sessionStorage.setItem('code', JSON.stringify(enteredCode));
-					return updatedOrder;
-				});
+			if (discount) {
+				const discountedOrder = applyDiscount(order, discount);
+				setOrder(discountedOrder);
+				setTotalPrice(getOrderTotal(discountedOrder));
+				sessionStorage.setItem('code', JSON.stringify(enteredCode));
 			}
 		} catch (error) {
 			console.error('Error applying discount code:', error);

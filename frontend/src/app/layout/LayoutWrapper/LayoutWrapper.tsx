@@ -1,20 +1,13 @@
-import { ReactNode } from 'react';
-import Navbar from '@/app/layout/Navbar/Navbar';
 import { Outlet } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+import Navbar from '@/app/layout/Navbar/Navbar';
 
-interface LayoutWrapperProps {
-	children: ReactNode;
-}
-
-const LayoutWrapper = ({ children }: LayoutWrapperProps) => {
+/** App layout (navbar + toasts); the current page renders in place of `<Outlet />`. */
+const LayoutWrapper = () => {
 	return (
 		<>
 			<Navbar />
-			<main id='detail'>
-				<Outlet />
-			</main>
-			{children}
+			<Outlet />
 			<Toaster position='bottom-right' reverseOrder={false} />
 		</>
 	);

@@ -1,6 +1,6 @@
 ---
 name: test-frontend-page
-description: Use when writing or fixing frontend tests for React pages or components — renderWithProviders, MSW handlers per test, user-event, localStorage state and navigation asserts.
+description: Use when writing or fixing frontend tests for React pages or components — renderWithProviders, MSW handlers per test, user-event, sessionStorage state and navigation asserts.
 ---
 
 # Frontend page/component tests
@@ -25,9 +25,9 @@ import { apiUrl, server } from '../../../../helpers/server';
 const { user, queryClient } = renderWithProviders(<Thing />, { route: '/things/1?tab=a', path: '/things/:id' });
 ```
 
--   `renderWithProviders` wraps React Query (no retries), Google OAuth, `UserContextProvider`, `OrderContextProvider`, Mantine and a `MemoryRouter`. `route` also sets `window.location` (some pages read params from it).
+-   `renderWithProviders` wraps React Query (no retries), Google OAuth, `OrderContextProvider`, Mantine and a `MemoryRouter`. `route` also sets `window.location`.
 -   Navigation: assert `screen.getByTestId('location')` text (rendered by the helper), e.g. `toHaveTextContent('/success')`.
--   App state lives in localStorage (keys like `ORDERS`, `totalPrice`, `code`, `token`) — seed it **before** rendering with `localStorage.setItem(key, JSON.stringify(value))`.
+-   App state lives in sessionStorage (keys like `ORDERS`, `code`, `token`, `user-id`) — seed it **before** rendering with `sessionStorage.setItem(key, JSON.stringify(value))`.
 
 ## API mocking (MSW)
 

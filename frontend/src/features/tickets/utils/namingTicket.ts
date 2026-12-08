@@ -1,35 +1,25 @@
 import type { BlockType } from '@beatriz/shared/tickets';
 import type { CssModuleClasses } from '@/shared/types/css';
 
-export const getNameBlock = (name?: BlockType | null) => {
-	const isBlue = name === 'blue';
-	const isGreen = name === 'green';
-	const isYellow = name === 'yellow';
-
-	if (isBlue) return 'niebieska';
-	else if (isGreen) return 'zielona';
-	else if (isYellow) return 'żółta';
-	else return 'czarna';
+const BLOCK_NAMES: Record<BlockType, string> = {
+	blue: 'niebieska',
+	green: 'zielona',
+	yellow: 'żółta',
+	black: 'czarna',
 };
 
-export const getNameTypeTicket = (type: string) => {
-	const isVip = type === 'VIP';
-	const isNormal = type === 'normal';
-	const isChild = type === 'child';
-
-	if (isVip) {
-		return 'VIP';
-	} else if (isNormal) {
-		return 'Normalny';
-	} else if (isChild) {
-		return 'Dziecinny';
-	} else return 'Unknown';
+const TICKET_TYPE_NAMES: Record<string, string> = {
+	VIP: 'VIP',
+	normal: 'Normalny',
+	child: 'Dziecięcy',
 };
 
-/**
- * Buduje klasę CSS dla odznaki strefy (block badge).
- */
-export function getBlockBadgeClass(block: BlockType | null | undefined, classes: CssModuleClasses): string {
-	const blockClass = `block-badge--${block}`;
-	return `${classes['block-badge']} ${classes[blockClass]}`;
-}
+/** Polish zone colour (lower case); a missing zone counts as black. */
+export const getNameBlock = (block?: BlockType | null): string => BLOCK_NAMES[block ?? 'black'] ?? BLOCK_NAMES.black;
+
+/** Polish ticket type name. */
+export const getNameTypeTicket = (type: string): string => TICKET_TYPE_NAMES[type] ?? 'Nieznany';
+
+/** Classes of the zone badge: the base class plus its colour modifier. */
+export const getBlockBadgeClass = (block: BlockType | null | undefined, classes: CssModuleClasses): string =>
+	`${classes['block-badge']} ${classes[`block-badge--${block}`]}`;

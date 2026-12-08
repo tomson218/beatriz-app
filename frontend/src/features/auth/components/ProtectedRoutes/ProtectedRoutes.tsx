@@ -1,23 +1,18 @@
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Navigate } from 'react-router-dom';
 import useGetUserByIdQuery from '@/features/users/api/queries/useGetUserByIdQuery';
-import { getItemSessionStorage } from '@/shared/utils/sessionStorage';
+import { getUserId, isLoggedIn } from '@/features/auth/utils/session';
 
 interface ProtectedRoutesProps {
 	children: ReactNode;
 	isRequiredAdmin?: boolean;
 }
 
+/** Renders `children` only for a logged-in user (and only for an admin when `isRequiredAdmin`). */
 const ProtectedRoutes = ({ children, isRequiredAdmin = false }: ProtectedRoutesProps) => {
-	const token = sessionStorage.getItem('token');
-	const isLoggedIn = !!token;
+	const { data: userDetails, isLoading: isUserDetailsLoading } = useGetUserByIdQuery(getUserId());
 
-	const userId = getItemSessionStorage<string>('user-id');
-	const { data: userDetails, isLoading: isUserDetailsLoading } = useGetUserByIdQuery(userId);
-
-	const isNotLoggedIn = !isLoggedIn;
-
-	if (isNotLoggedIn) {
+	if (!isLoggedIn()) {
 		return <Navigate to='/' replace />;
 	}
 
@@ -25,12 +20,7 @@ const ProtectedRoutes = ({ children, isRequiredAdmin = false }: ProtectedRoutesP
 		return <div>Ładowanie...</div>;
 	}
 
-	const isAdmin = userDetails?.role === 'admin';
-
-	const isNotAdmin = !isAdmin;
-	const isAdminAccessDenied = isRequiredAdmin && isNotAdmin;
-
-	if (isAdminAccessDenied) {
+	if (isRequiredAdmin && userDetails?.role !== 'admin') {
 		return <Navigate to='/home' replace />;
 	}
 

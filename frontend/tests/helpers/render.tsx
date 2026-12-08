@@ -3,13 +3,11 @@ import { render, type RenderResult } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { MantineProvider } from '@mantine/core';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { OrderContextProvider } from '@/features/orders/context/OrderContext';
-import { UserContextProvider } from '@/features/auth/context/UserContext';
 
 interface RenderWithProvidersOptions {
-	/** Start URL, e.g. `/hall?eventId=1`. Also set in `window.location`, because some pages read their params from it. */
+	/** Start URL, e.g. `/hall?eventId=1`. Also set in `window.location`. */
 	route?: string;
 	/** Route path for the element under test (default `*`). */
 	path?: string;
@@ -39,16 +37,12 @@ export const LocationDisplay = () => {
 export const TestProviders = ({ children, queryClient }: { children: ReactNode; queryClient: QueryClient }) => (
 	<QueryClientProvider client={queryClient}>
 		<GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
-			<UserContextProvider>
-				<OrderContextProvider>
-					<MantineProvider>{children}</MantineProvider>
-				</OrderContextProvider>
-			</UserContextProvider>
+			<OrderContextProvider>{children}</OrderContextProvider>
 		</GoogleOAuthProvider>
 	</QueryClientProvider>
 );
 
-/** Renders an element with the app providers (React Query, contexts, Mantine) and an in-memory router. */
+/** Renders an element with the app providers (React Query, contexts) and an in-memory router. */
 export const renderWithProviders = (
 	element: ReactElement,
 	{ route = '/', path = '*' }: RenderWithProvidersOptions = {},

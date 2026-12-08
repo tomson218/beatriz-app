@@ -1,13 +1,10 @@
-import { Link, useNavigate } from 'react-router-dom';
-import classes from './Seats.module.css';
 import { useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import useGetOccupiedSeatsQuery from '@/features/tickets/api/queries/useGetOccupiedSeatsQuery';
 import { Button } from '@/shared/components/ui/Button/Button';
 import ErrorDialog from '@/shared/components/ErrorDialog/ErrorDialog';
-import { getBlockLabel } from '@/features/tickets/utils/blockLabels';
 import Seat from '@/features/tickets/components/Seat/Seat';
-import type { BlockType } from '@beatriz/shared/tickets';
+import { getBlockLabel } from '@/features/tickets/utils/blockLabels';
 import {
 	parseInitialSelectedSeats,
 	isSeatOccupied,
@@ -15,37 +12,43 @@ import {
 	hasNoSelectedSeats,
 	buildSeatsUrl,
 } from '@/features/tickets/utils/seats';
+import type { BlockType } from '@beatriz/shared/tickets';
+import classes from './Seats.module.css';
 
+const SEAT_COUNT = 100;
+/** Seat numbers 1 to 100. */
+const SEAT_NUMBERS = Array.from({ length: SEAT_COUNT }, (_emptySlot, index) => index + 1);
+
+const LEGEND = [
+	{ modifier: 'free', label: 'Wolne' },
+	{ modifier: 'selected', label: 'Wybrane' },
+	{ modifier: 'occupied', label: 'Zajęte' },
+] as const;
+
+/** Seat plan of one zone. The selected seats live in the URL (`?seats=4,12`). */
 const Seats = () => {
 	const navigate = useNavigate();
-
-	const params = Object.fromEntries(new URLSearchParams(window.location.search));
-
-	const { eventId, sector, block, seats } = params;
-
-	const [selectedSeats, setSelectedSeats] = useState<number[]>(() => parseInitialSelectedSeats(seats));
-
-	const [isOpen, setIsOpen] = useState<boolean>(false);
-
 	const location = useLocation();
-	const getCurrentUrl = (): string => `${location.pathname}${location.search}`;
+	const [searchParams] = useSearchParams();
+	const eventId = searchParams.get('eventId') ?? '';
+	const sector = searchParams.get('sector') ?? '';
+	const block = searchParams.get('block') ?? '';
+	const selectedSeats = parseInitialSelectedSeats(searchParams.get('seats') ?? undefined);
 
 	const { data: occupiedSeats, isLoading: isOccupiedSeatsLoading } = useGetOccupiedSeatsQuery(
 		eventId,
 		sector,
 		block as BlockType,
 	);
+	const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-	const handleAddSeats = (seat: number) => {
-		if (isSeatOccupied(seat, occupiedSeats)) {
-			return;
-		}
+	const handleToggleSeat = (seat: number) => {
+		if (isSeatOccupied(seat, occupiedSeats)) return;
 
 		const updatedSeats = isSeatSelected(seat, selectedSeats)
-			? selectedSeats.filter(element => element !== seat)
+			? selectedSeats.filter(selectedSeat => selectedSeat !== seat)
 			: [...selectedSeats, seat];
 
-		setSelectedSeats(updatedSeats);
 		navigate(buildSeatsUrl(location.pathname, eventId, sector, block, updatedSeats), { replace: true });
 	};
 
@@ -53,10 +56,15 @@ const Seats = () => {
 		return <p>Ładowanie...</p>;
 	}
 
+	const hasNoSeats = hasNoSelectedSeats(selectedSeats);
 	const sortedSelectedSeats = selectedSeats.toSorted((a, b) => a - b);
-	const ticketChoiceUrl = hasNoSelectedSeats(selectedSeats)
-		? getCurrentUrl()
-		: `/ticket-choice?eventId=${eventId}&sector=${sector}&block=${block}&seats=${sortedSelectedSeats.join(',')}`;
+	const nextUrl = hasNoSeats
+		? `${location.pathname}${location.search}`
+		: buildSeatsUrl('/ticket-choice', eventId, sector, block, sortedSelectedSeats);
+
+	const handleNextClick = () => {
+		if (hasNoSeats) setIsDialogOpen(true);
+	};
 
 	return (
 		<section>
@@ -71,39 +79,30 @@ const Seats = () => {
 				<p className={classes.stage}>Scena</p>
 
 				<section className={classes['seats-container']}>
-					{Array.from({ length: 100 }, (_, index) => {
-						const seatNumber = index + 1;
-						return (
-							<Seat
-								key={seatNumber}
-								isSelected={isSeatSelected(seatNumber, selectedSeats)}
-								isOccupied={isSeatOccupied(seatNumber, occupiedSeats)}
-								onAddSeats={handleAddSeats}
-								index={index}
-							/>
-						);
-					})}
+					{SEAT_NUMBERS.map(seatNumber => (
+						<Seat
+							key={seatNumber}
+							seatNumber={seatNumber}
+							isSelected={isSeatSelected(seatNumber, selectedSeats)}
+							isOccupied={isSeatOccupied(seatNumber, occupiedSeats)}
+							onAddSeats={handleToggleSeat}
+						/>
+					))}
 				</section>
 			</section>
 
 			<footer className={classes.footer}>
 				<ul className={classes.legend} aria-label='Legenda'>
-					<li className={classes['legend-item']}>
-						<span className={`${classes['legend-seat']} ${classes.free}`} />
-						Wolne
-					</li>
-					<li className={classes['legend-item']}>
-						<span className={`${classes['legend-seat']} ${classes.selected}`} />
-						Wybrane
-					</li>
-					<li className={classes['legend-item']}>
-						<span className={`${classes['legend-seat']} ${classes.occupied}`} />
-						Zajęte
-					</li>
+					{LEGEND.map(({ modifier, label }) => (
+						<li key={modifier} className={classes['legend-item']}>
+							<span className={`${classes['legend-seat']} ${classes[modifier]}`} />
+							{label}
+						</li>
+					))}
 				</ul>
 
 				<p className={classes['selected-info']}>
-					{hasNoSelectedSeats(selectedSeats) ? (
+					{hasNoSeats ? (
 						'Nie wybrano jeszcze miejsc'
 					) : (
 						<>
@@ -113,15 +112,8 @@ const Seats = () => {
 				</p>
 
 				<nav className={classes['seats-nav']}>
-					<Link to={ticketChoiceUrl}>
-						<Button
-							size='lg'
-							className={classes.next}
-							onClick={() => {
-								if (hasNoSelectedSeats(selectedSeats)) {
-									setIsOpen(true);
-								}
-							}}>
+					<Link to={nextUrl}>
+						<Button size='lg' className={classes.next} onClick={handleNextClick}>
 							Przejdź do wyboru biletów
 						</Button>
 					</Link>
@@ -129,8 +121,8 @@ const Seats = () => {
 			</footer>
 
 			<ErrorDialog
-				isOpen={isOpen}
-				onOpenChange={setIsOpen}
+				isOpen={isDialogOpen}
+				onOpenChange={setIsDialogOpen}
 				title='Brak wybranego miejsca!!!'
 				description='Żeby przejść dalej, musisz najpierw wybrać przynajmniej jedno miejsce siedzące.'
 			/>

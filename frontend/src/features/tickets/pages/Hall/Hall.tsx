@@ -1,56 +1,46 @@
-import { Link, useNavigate } from 'react-router-dom';
-import classes from './Hall.module.css';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import useGetEventByIdQuery from '@/features/events/api/queries/useGetEventByIdQuery';
 import { Button } from '@/shared/components/ui/Button/Button';
 import ErrorDialog from '@/shared/components/ErrorDialog/ErrorDialog';
 import Sector from '@/features/tickets/components/Sector/Sector';
 import { SECTORS } from '@beatriz/shared/enums/sectors';
 import { isSectorAvailable, buildBlocksUrl } from '@/features/tickets/utils/sector';
+import classes from './Hall.module.css';
 
+const LEGEND = [
+	{ modifier: 'available', label: 'Dostępny' },
+	{ modifier: 'selected', label: 'Wybrany' },
+	{ modifier: 'disabled', label: 'Niedostępny' },
+] as const;
+
+/** Hall plan: pick a sector, then go on to its zones. The chosen sector lives in the URL (`?sector=`). */
 const Hall = () => {
-	const navigate = useNavigate();
-	const currentUrl = `${location.pathname}${location.search}`;
-	const params = Object.fromEntries(new URLSearchParams(window.location.search));
-	const { eventId, sector } = params;
-	const { data: eventDetails, isLoading: isEventLoading } = useGetEventByIdQuery(eventId);
-	const [selectedSector, setSelectedSector] = useState<string>(sector ?? '');
-	const [availableSector, setAvailableSector] = useState<string[]>([]);
-	const [isOpen, setIsOpen] = useState<boolean>(false);
+	const location = useLocation();
+	const [searchParams, setSearchParams] = useSearchParams();
+	const eventId = searchParams.get('eventId') ?? '';
+	const selectedSector = searchParams.get('sector') ?? '';
 
-	useEffect(() => {
-		if (eventDetails) {
-			const availableSectors = eventDetails?.sectors ?? [];
-			setAvailableSector(availableSectors);
-		}
-	}, [eventDetails]);
+	const { data: eventDetails, isLoading: isEventLoading } = useGetEventByIdQuery(eventId);
+	const availableSectors = eventDetails?.sectors ?? [];
+
+	const [isDialogOpen, setIsDialogOpen] = useState(false);
 
 	const handleSelectSector = (sector: string) => {
-		const isSectorUnavailable = !isSectorAvailable(sector, availableSector);
+		if (!isSectorAvailable(sector, availableSectors)) return;
 
-		if (isSectorUnavailable) {
-			return;
-		}
-		setSelectedSector(sector);
+		setSearchParams({ eventId, sector }, { replace: true });
+	};
 
-		const newUrl = `${location.pathname}?eventId=${eventId}&sector=${sector}`;
-		navigate(newUrl, { replace: true });
+	const handleNextClick = () => {
+		if (!selectedSector) setIsDialogOpen(true);
 	};
 
 	if (isEventLoading) {
 		return <p>Ładowanie danych...</p>;
 	}
 
-	const blocksUrl = buildBlocksUrl(eventId, selectedSector);
-	const nextUrl = blocksUrl || currentUrl;
-
-	const handleChooseBlocksClick = () => {
-		const isSectorNotSelected = !selectedSector;
-
-		if (isSectorNotSelected) {
-			setIsOpen(true);
-		}
-	};
+	const nextUrl = buildBlocksUrl(eventId, selectedSector) || `${location.pathname}${location.search}`;
 
 	return (
 		<main>
@@ -63,7 +53,7 @@ const Hall = () => {
 								key={sectorName}
 								sectorName={sectorName}
 								isSelected={selectedSector === sectorName}
-								isDisabled={!isSectorAvailable(sectorName, availableSector)}
+								isDisabled={!isSectorAvailable(sectorName, availableSectors)}
 								index={index}
 								onClick={handleSelectSector}
 							/>
@@ -76,18 +66,12 @@ const Hall = () => {
 
 			<footer className={classes['hall-footer']}>
 				<ul className={classes.legend} aria-label='Legenda'>
-					<li className={classes['legend-item']}>
-						<span className={`${classes['legend-dot']} ${classes['legend-dot--available']}`} />
-						Dostępny
-					</li>
-					<li className={classes['legend-item']}>
-						<span className={`${classes['legend-dot']} ${classes['legend-dot--selected']}`} />
-						Wybrany
-					</li>
-					<li className={classes['legend-item']}>
-						<span className={`${classes['legend-dot']} ${classes['legend-dot--disabled']}`} />
-						Niedostępny
-					</li>
+					{LEGEND.map(({ modifier, label }) => (
+						<li key={modifier} className={classes['legend-item']}>
+							<span className={`${classes['legend-dot']} ${classes[`legend-dot--${modifier}`]}`} />
+							{label}
+						</li>
+					))}
 				</ul>
 
 				<p className={classes['selected-info']}>
@@ -102,7 +86,7 @@ const Hall = () => {
 
 				<nav className={classes['hall-nav']}>
 					<Link to={nextUrl}>
-						<Button className={classes['hall-button']} size='lg' onClick={handleChooseBlocksClick}>
+						<Button className={classes['hall-button']} size='lg' onClick={handleNextClick}>
 							Wybierz strefę
 						</Button>
 					</Link>
@@ -110,8 +94,8 @@ const Hall = () => {
 			</footer>
 
 			<ErrorDialog
-				isOpen={isOpen}
-				onOpenChange={setIsOpen}
+				isOpen={isDialogOpen}
+				onOpenChange={setIsDialogOpen}
 				title='Brak wybranego sektora hali!!!'
 				description='Żeby przejść dalej, musisz najpierw wybrać sektor hali.'
 			/>

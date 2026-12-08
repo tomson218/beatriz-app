@@ -1,66 +1,46 @@
-import useLogoutUserMutation from '@/features/auth/api/mutations/useLogoutUserMutation';
 import { Link } from 'react-router-dom';
-import classes from './Navbar.module.css';
+import useLogoutUserMutation from '@/features/auth/api/mutations/useLogoutUserMutation';
 import useGetUserByIdQuery from '@/features/users/api/queries/useGetUserByIdQuery';
+import { getUserId, isLoggedIn } from '@/features/auth/utils/session';
 import { Button } from '@/shared/components/ui/Button/Button';
 import { Label } from '@/shared/components/ui/Label/Label';
-import { getItemSessionStorage } from '@/shared/utils/sessionStorage';
+import classes from './Navbar.module.css';
 
 const Navbar = () => {
-	const userId = getItemSessionStorage<string>('user-id');
-
-	const { data: userDetails, isLoading: isUserDetailsLoading } = useGetUserByIdQuery(userId);
+	const { data: userDetails, isLoading: isUserDetailsLoading } = useGetUserByIdQuery(getUserId());
 	const { mutate: logout } = useLogoutUserMutation();
-	const token = getItemSessionStorage<string>('token');
-
-	const isAdmin = userDetails?.role === 'admin';
-
-	const handleLogout = () => {
-		logout();
-	};
 
 	if (isUserDetailsLoading) {
 		return <div>Ładowanie...</div>;
 	}
 
+	const isAdmin = userDetails?.role === 'admin';
+
 	return (
 		<section className={classes['top-nav']}>
 			<span className={classes.logo}>Beatriz App</span>
+			{/* CSS-only burger menu: the hidden checkbox toggles the list on small screens. */}
 			<input id='menu-toggle' className={classes['menu-toggle']} type='checkbox' />
 			<Label className={classes['menu-button-container']} htmlFor='menu-toggle'>
 				<div className={classes['menu-button']}></div>
 			</Label>
 
-			<ul className={classes.menu}>
-				<Link to='/home'>
-					<li>Strona główna</li>
-				</Link>
-				<Link to='/favourite'>
-					<li>Ulubione</li>
-				</Link>
-				<Link to='/tickets'>
-					<li>Bilety</li>
-				</Link>
-				<Link to='/user-orders'>
-					<li>Zamówienia</li>
-				</Link>
-				<Link to='/user-profile'>
-					<li>Profil</li>
-				</Link>
+			<nav className={classes.menu}>
+				<Link to='/home'>Strona główna</Link>
+				<Link to='/favourite'>Ulubione</Link>
+				<Link to='/tickets'>Bilety</Link>
+				<Link to='/user-orders'>Zamówienia</Link>
+				<Link to='/user-profile'>Profil</Link>
+				{isAdmin && <Link to='/admin-panel'>Panel admina</Link>}
 
-				{isAdmin && (
-					<Link to='/admin-panel'>
-						<li>Panel admina</li>
-					</Link>
-				)}
-				<Link to='/'>
-					{token && (
-						<Button variant='ghost' className={classes.logout} onClick={handleLogout}>
+				{isLoggedIn() && (
+					<Link to='/'>
+						<Button variant='ghost' className={classes.logout} onClick={() => logout()}>
 							Wyloguj się
 						</Button>
-					)}
-				</Link>
-			</ul>
+					</Link>
+				)}
+			</nav>
 		</section>
 	);
 };

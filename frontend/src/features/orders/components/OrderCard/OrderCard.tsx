@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@/shared/components/ui/Button/Button';
-import { formattedDate, formattedTime } from '@/shared/utils/formatting-date';
+import { formattedDateTime } from '@/shared/utils/formatting-date';
 import { getNameBlock, getNameTypeTicket } from '@/features/tickets/utils/namingTicket';
 import { ORDER_STATUS_LABELS } from '@/features/orders/utils/orderStatus';
 import Countdown from '@/features/orders/components/Countdown/Countdown';
@@ -46,7 +46,7 @@ const OrderCard = ({ order, date }: OrderCardProps) => {
 					<div>
 						<dt>Termin wpłaty</dt>
 						<dd>
-							{formattedDate(new Date(order.expiresAt))} {formattedTime(new Date(order.expiresAt))}
+							{formattedDateTime(order.expiresAt)}
 							{order.status === 'pending' && (
 								<>
 									<br />

@@ -1,11 +1,11 @@
 import { useState, useEffect, useMemo, useContext } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import useGetEventByIdQuery from '@/features/events/api/queries/useGetEventByIdQuery';
 import { Button } from '@/shared/components/ui/Button/Button';
 import ErrorDialog from '@/shared/components/ErrorDialog/ErrorDialog';
 import classes from './TicketChoice.module.css';
-import Order from '@/features/orders/components/Order/Order';
-import OrderContext, { type OrderContextType } from '@/features/orders/context/OrderContext';
+import OrderTicketCard from '@/features/orders/components/OrderTicketCard/OrderTicketCard';
+import OrderContext from '@/features/orders/context/OrderContext';
 import OrderWithOutSeats from '@/features/orders/components/OrderWithoutSeats/OrderWithoutSeats';
 import TotalAmount from '@/features/orders/components/TotalAmount/TotalAmount';
 import { getOrderTotal } from '@/features/orders/utils/orderTotal';
@@ -20,15 +20,19 @@ import {
 	type SeatPrices,
 } from '@/features/tickets/utils/ticketChoice';
 
+/** Ticket type per seat (or ticket counts per type when the event has no numbered seats). */
 const TicketChoice = () => {
-	const params = Object.fromEntries(new URLSearchParams(window.location.search));
-	const { eventId, sector, seats } = params;
-	const block = params.block as BlockType;
+	const location = useLocation();
+	const [searchParams] = useSearchParams();
+	const eventId = searchParams.get('eventId') ?? '';
+	const sector = searchParams.get('sector') ?? '';
+	const block = searchParams.get('block') as BlockType;
+	const seats = searchParams.get('seats') ?? undefined;
 
-	const [isError, setIsError] = useState<boolean>(false);
-	const [isOpen, setIsOpen] = useState<boolean>(false);
+	const [isError, setIsError] = useState(false);
+	const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-	const { order, setOrder, setTotalPrice } = useContext<OrderContextType>(OrderContext);
+	const { order, setOrder, setTotalPrice } = useContext(OrderContext);
 
 	const {
 		data: eventDetails,
@@ -38,7 +42,6 @@ const TicketChoice = () => {
 
 	const [ticketsPrice, setTicketsPrice] = useState<SeatPrices>({});
 
-	const location = useLocation();
 	const currentUrl = `${location.pathname}${location.search}`;
 
 	const seatsArray = useMemo(() => parseSeatsParam(seats), [seats]);
@@ -63,7 +66,7 @@ const TicketChoice = () => {
 		setTotalPrice(getOrderTotal(order));
 	}, [order, setTotalPrice]);
 
-	/** `Order` passes the price of the chosen ticket type (a number), not a change event. */
+	/** `OrderTicketCard` passes the price of the chosen ticket type (a number), not a change event. */
 	const handleChangePrice = (price: number, seat: string) => {
 		const ticketType = getTicketTypeByPrice(eventDetails?.prices ?? {}, price);
 
@@ -85,8 +88,7 @@ const TicketChoice = () => {
 	}
 
 	const isSeatedOrder = seats !== undefined;
-	const isOrderWithoutSeats = seats === undefined;
-	const canGoToSummary = !isError;
+	const nextUrl = isError ? currentUrl : `/summary?eventId=${eventId}`;
 
 	return (
 		<main>
@@ -94,24 +96,17 @@ const TicketChoice = () => {
 			<section className={classes['grid-container']}>
 				{isSeatedOrder &&
 					order.map(orderItem => (
-						<Order
+						<OrderTicketCard
 							key={`${orderItem.seating || NO_SEAT}-${orderItem.price}`}
-							ticket={{
-								eventId: orderItem.eventId,
-								sector: orderItem.sector,
-								seat: orderItem.seating,
-								block: orderItem.block,
-							}}
+							ticket={orderItem}
 							eventDetails={eventDetails}
 							onChangePrice={price => handleChangePrice(price, orderItem.seating || NO_SEAT)}
-							price={orderItem?.price}
-							type={orderItem?.type}
 							isChoice
 						/>
 					))}
 			</section>
 
-			{isOrderWithoutSeats && (
+			{!isSeatedOrder && (
 				<OrderWithOutSeats
 					eventDetails={eventDetails}
 					block={block}
@@ -123,21 +118,16 @@ const TicketChoice = () => {
 			<TotalAmount />
 
 			<footer className={classes.buttons}>
-				<Link to={canGoToSummary ? `/summary?eventId=${eventId}` : currentUrl}>
-					<Button
-						size='lg'
-						onClick={() => {
-							if (isError) {
-								setIsOpen(true);
-							}
-						}}>
+				<Link to={nextUrl}>
+					<Button size='lg' onClick={() => isError && setIsDialogOpen(true)}>
 						Przejdź do podsumowania
 					</Button>
 				</Link>
 			</footer>
+
 			<ErrorDialog
-				isOpen={isOpen}
-				onOpenChange={setIsOpen}
+				isOpen={isDialogOpen}
+				onOpenChange={setIsDialogOpen}
 				title='Błąd!'
 				description='Łączna liczba wybranych biletów ma być równa sumie liczby typów biletów.'
 			/>

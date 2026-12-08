@@ -1,31 +1,40 @@
-import classes from './Ticket.module.css';
+import { useState } from 'react';
+import QRCode from 'react-qr-code';
+import { getNameBlock, getNameTypeTicket, getBlockBadgeClass } from '@/features/tickets/utils/namingTicket';
+import { Button } from '@/shared/components/ui/Button/Button';
+import { getEventImageUrl } from '@/shared/utils/imageUrl';
+import { formattedDateTime } from '@/shared/utils/formatting-date';
 import calendarIcon from '@/assets/svg/calendar-icon.svg';
 import chairIcon from '@/assets/svg/chair-icon.svg';
-import { formattedDate, formattedTime } from '@/shared/utils/formatting-date';
-import QRCode from 'react-qr-code';
-import { useState } from 'react';
-import { Button } from '@/shared/components/ui/Button/Button';
-import { getNameBlock, getNameTypeTicket, getBlockBadgeClass } from '@/features/tickets/utils/namingTicket';
 import type { TicketDto } from '@beatriz/shared/tickets';
-import { ASSET_BASE_URL } from '@/shared/api/apiConfig';
+import classes from './TicketCard.module.css';
 
-interface TicketProps {
+interface TicketCardProps {
 	ticket: TicketDto;
 	userEmail: string;
 }
 
-const Ticket = ({ ticket, userEmail }: TicketProps) => {
-	const eventDate = new Date(ticket.event?.date ?? '');
-	const purchasedDate = new Date(ticket.date);
+const TicketCard = ({ ticket, userEmail }: TicketCardProps) => {
+	const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
+	const eventDateTime = formattedDateTime(ticket.event?.date ?? '');
 	const { sector, block, seat } = ticket.seating;
 
-	const [isShow, setIsShow] = useState<boolean>(false);
+	const details = [
+		{ label: 'Sektor', value: sector },
+		{ label: 'Strefa', value: getNameBlock(block) },
+		{ label: 'Miejsce', value: seat },
+		{ label: 'Typ biletu', value: getNameTypeTicket(ticket.type) },
+		{ label: 'Cena biletu', value: `${ticket.price} PLN` },
+		{ label: 'Zakupiono', value: formattedDateTime(ticket.date) },
+	];
+	// Tickets without a seat (standing zones) skip the "Miejsce" row.
+	const visibleDetails = details.filter(detail => detail.value);
 
 	const qrValue = JSON.stringify({
 		id: ticket._id,
 		eventName: ticket.event?.name,
-		date: `${formattedDate(eventDate)} ${formattedTime(eventDate)}`,
+		date: eventDateTime,
 		email: userEmail,
 		type: ticket.type,
 		price: ticket.price,
@@ -41,7 +50,7 @@ const Ticket = ({ ticket, userEmail }: TicketProps) => {
 					<figure className={classes['event-figure']}>
 						<img
 							className={classes['event-image']}
-							src={`${ASSET_BASE_URL}/images/events/${ticket.event?.image}`}
+							src={getEventImageUrl(ticket.event?.image)}
 							alt={ticket.event?.name}
 						/>
 					</figure>
@@ -51,9 +60,7 @@ const Ticket = ({ ticket, userEmail }: TicketProps) => {
 
 					<time className={classes['event-date-time']}>
 						<img src={calendarIcon} alt='Ikona kalendarza' />
-						<span>
-							{formattedDate(eventDate)} {formattedTime(eventDate)}
-						</span>
+						<span>{eventDateTime}</span>
 					</time>
 
 					<section className={classes['event-seating']}>
@@ -67,15 +74,15 @@ const Ticket = ({ ticket, userEmail }: TicketProps) => {
 					</section>
 
 					<section className={classes['details-section']}>
-						<Button className='w-full' onClick={() => setIsShow(true)}>
+						<Button className='w-full' onClick={() => setIsDetailsOpen(true)}>
 							Pokaż szczegóły biletu
 						</Button>
 					</section>
 				</section>
 			</article>
 
-			{isShow && (
-				<aside className={classes['modal-backdrop']} onClick={() => setIsShow(false)}>
+			{isDetailsOpen && (
+				<aside className={classes['modal-backdrop']} onClick={() => setIsDetailsOpen(false)}>
 					<div
 						className={classes['modal-overlay']}
 						role='dialog'
@@ -85,7 +92,7 @@ const Ticket = ({ ticket, userEmail }: TicketProps) => {
 							variant='ghost'
 							size='icon'
 							className={classes['modal-close']}
-							onClick={() => setIsShow(false)}
+							onClick={() => setIsDetailsOpen(false)}
 							aria-label='Zamknij'>
 							&times;
 						</Button>
@@ -94,36 +101,12 @@ const Ticket = ({ ticket, userEmail }: TicketProps) => {
 						<p className={classes['modal-event']}>{ticket.event?.name}</p>
 
 						<dl className={classes['modal-content']}>
-							<div className={classes['modal-row']}>
-								<dt>Sektor</dt>
-								<dd>{sector}</dd>
-							</div>
-							<div className={classes['modal-row']}>
-								<dt>Strefa</dt>
-								<dd>{getNameBlock(block)}</dd>
-							</div>
-
-							{seat && (
-								<div className={classes['modal-row']}>
-									<dt>Miejsce</dt>
-									<dd>{seat}</dd>
+							{visibleDetails.map(({ label, value }) => (
+								<div key={label} className={classes['modal-row']}>
+									<dt>{label}</dt>
+									<dd>{value}</dd>
 								</div>
-							)}
-
-							<div className={classes['modal-row']}>
-								<dt>Typ biletu</dt>
-								<dd>{getNameTypeTicket(ticket.type)}</dd>
-							</div>
-							<div className={classes['modal-row']}>
-								<dt>Cena biletu</dt>
-								<dd>{ticket.price} PLN</dd>
-							</div>
-							<div className={classes['modal-row']}>
-								<dt>Zakupiono</dt>
-								<dd>
-									{formattedDate(purchasedDate)} {formattedTime(purchasedDate)}
-								</dd>
-							</div>
+							))}
 						</dl>
 
 						<figure className={classes['qr-code']}>
@@ -136,4 +119,4 @@ const Ticket = ({ ticket, userEmail }: TicketProps) => {
 	);
 };
 
-export default Ticket;
+export default TicketCard;

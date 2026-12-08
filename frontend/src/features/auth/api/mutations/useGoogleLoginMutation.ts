@@ -1,4 +1,4 @@
-import { setItemSessionStorage } from '@/shared/utils/sessionStorage';
+import { saveSession } from '@/features/auth/utils/session';
 import axios from 'axios';
 import { useMutation } from '@tanstack/react-query';
 import { isSuccessResponse } from '@/shared/utils/response';
@@ -20,11 +20,8 @@ const useGoogleLoginMutation = () => {
 		mutationFn: googleLogin,
 
 		onSuccess: (data: AuthResponse) => {
-			console.log(data);
-
 			if (isSuccessResponse(data)) {
-				setItemSessionStorage('user-id', data.data.user._id);
-				setItemSessionStorage('token', data.data.accessToken);
+				saveSession(data.data);
 			}
 
 			toast.success('Pomyślne zalogowanie');
@@ -34,7 +31,7 @@ const useGoogleLoginMutation = () => {
 		},
 
 		onError: (error: unknown) => {
-			console.log(error);
+			console.error(error);
 			toast.error('Nie udało się zalogować');
 		},
 	});

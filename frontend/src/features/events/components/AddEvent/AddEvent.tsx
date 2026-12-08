@@ -1,5 +1,5 @@
 import useAddNewEventMutation from '@/features/events/api/mutations/useAddNewEventMutation';
-import { useState, useRef } from 'react';
+import { useState, type FormEvent } from 'react';
 import classes from './AddEvent.module.css';
 import { Button } from '@/shared/components/ui/Button/Button';
 import { Input } from '@/shared/components/ui/Input/Input';
@@ -8,91 +8,62 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import SectorPicker from '@/features/events/components/SectorPicker/SectorPicker';
 import TicketPricesFields from '@/features/events/components/TicketPricesFields/TicketPricesFields';
 import { EVENT_TYPE_OPTIONS } from '@beatriz/shared/constants/eventTypes';
+import type { EventType } from '@beatriz/shared/events';
+import type { SectorName } from '@beatriz/shared/tickets';
 
+/** Admin form for a new event; sent as multipart form data (with the image). */
 const AddEvent = () => {
-	const { mutate: newEvent } = useAddNewEventMutation();
+	const { mutate: addEvent } = useAddNewEventMutation();
 
-	const [selectedSectors, setSelectedSectors] = useState<string[]>([]);
-	const [selectedType, setSelectedType] = useState<string>('concert');
+	const [selectedSectors, setSelectedSectors] = useState<SectorName[]>([]);
+	const [selectedType, setSelectedType] = useState<EventType>('concert');
 
-	const descriptionRef = useRef<HTMLTextAreaElement>(null);
-	const dateRef = useRef<HTMLInputElement>(null);
-	const starsRef = useRef<HTMLInputElement>(null);
-	const imageRef = useRef<HTMLInputElement>(null);
-	const seatRequiredRef = useRef<HTMLInputElement>(null);
-	const normalRef = useRef<HTMLInputElement>(null);
-	const vipRef = useRef<HTMLInputElement>(null);
-	const childRef = useRef<HTMLInputElement>(null);
-	const nameRef = useRef<HTMLInputElement>(null);
-
-	const handleAddEvent = (e: React.FormEvent<HTMLFormElement>) => {
+	const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
 
-		const formData = new FormData();
-		formData.append('description', descriptionRef.current?.value ?? '');
-		formData.append('date', dateRef.current?.value ?? '');
-		formData.append('star', starsRef.current?.value ?? '');
-		const selectedImage = imageRef.current?.files?.[0];
+		// Inputs are read by their `name`; the values the native form cannot hold are set here.
+		const formData = new FormData(e.currentTarget);
+		formData.set('seatRequired', String(formData.has('seatRequired')));
+		formData.set('sectors', selectedSectors.join(',')); // the backend expects "A,B,C"
+		formData.set('type', selectedType);
 
-		if (selectedImage) {
-			formData.append('image', selectedImage);
-		}
-		formData.append('seatRequired', String(seatRequiredRef.current?.checked ?? false));
-		formData.append('normal', String(normalRef.current?.value ?? '0'));
-		formData.append('vip', String(vipRef.current?.value ?? '0'));
-		formData.append('child', String(childRef.current?.value ?? '0'));
-		formData.append('name', nameRef.current?.value ?? '');
-		// The backend expects a comma-separated list, e.g. "A,B,C".
-		formData.append('sectors', selectedSectors.join(','));
-		formData.append('type', selectedType);
-
-		newEvent(formData);
+		addEvent(formData);
 	};
 
 	return (
 		<>
 			<h1 className={classes.heading}>Dodawanie nowego wydarzenia</h1>
-			<form
-				action='/api/events'
-				method='post'
-				className={`${classes.form} ${classes['form-container']}`}
-				encType='multipart/form-data'
-				onSubmit={handleAddEvent}>
+			<form className={`${classes.form} ${classes['form-container']}`} onSubmit={handleSubmit}>
 				<fieldset className={classes['grid-container']}>
 					<section className={classes['input-group']}>
 						<article>
 							<Label htmlFor='description'>Opis</Label>
 
-							<textarea
-								id='description'
-								name='description'
-								className={classes.input}
-								ref={descriptionRef}
-								required></textarea>
+							<textarea id='description' name='description' className={classes.input} required></textarea>
 						</article>
 
 						<article>
 							<Label htmlFor='date'>Data</Label>
-							<Input type='datetime-local' id='date' name='date' ref={dateRef} required />
+							<Input type='datetime-local' id='date' name='date' required />
 						</article>
 					</section>
 
 					<section className={classes['input-group']}>
 						<article className={classes.block}>
 							<Label htmlFor='stars'>Gwiazdy</Label>
-							<Input type='text' id='stars' name='stars' ref={starsRef} required />
+							<Input type='text' id='stars' name='star' required />
 						</article>
 
 						<article className={classes.block}>
 							<Label htmlFor='name'>Nazwa</Label>
-							<Input type='text' id='name' name='name' ref={nameRef} required />
+							<Input type='text' id='name' name='name' required />
 						</article>
 					</section>
 
 					<section className={classes['input-group']}>
 						<article className={classes.block}>
 							<Label htmlFor='type'>Typ</Label>
-							<Select value={selectedType} onValueChange={setSelectedType}>
+							<Select value={selectedType} onValueChange={value => setSelectedType(value as EventType)}>
 								<SelectTrigger id='type'>
 									<SelectValue />
 								</SelectTrigger>
@@ -108,7 +79,7 @@ const AddEvent = () => {
 
 						<article className={classes.block}>
 							<Label htmlFor='image'>Zdjęcie</Label>
-							<Input type='file' id='image' name='image' ref={imageRef} required />
+							<Input type='file' id='image' name='image' required />
 						</article>
 					</section>
 
@@ -118,10 +89,10 @@ const AddEvent = () => {
 
 					<aside className={classes.block}>
 						<Label htmlFor='seatRequired'>Miejsce siedzące wymagane:</Label>
-						<Input type='checkbox' id='seatRequired' name='seatRequired' ref={seatRequiredRef} />
+						<Input type='checkbox' id='seatRequired' name='seatRequired' />
 					</aside>
 
-					<TicketPricesFields normalRef={normalRef} vipRef={vipRef} childRef={childRef} />
+					<TicketPricesFields />
 				</fieldset>
 
 				<footer className={classes['submit-button-container']}>

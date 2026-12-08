@@ -5,11 +5,14 @@ import type { Types, InferSchemaType } from 'mongoose';
 import type { ticketSchemaDef } from '#schemas/ticketSchema';
 import type { TICKET_TYPES } from '#enums/ticketTypes';
 import type { BLOCK_TYPES } from '#enums/blockTypes';
+import type { SECTORS } from '#enums/sectors';
 
 /** `user` i `event` to pola wirtualne: mają wartość tylko po `populate`. */
 export type Ticket = InferSchemaType<typeof ticketSchemaDef> & { _id: Types.ObjectId; user?: User; event?: Event };
 export type TicketType = (typeof TICKET_TYPES)[number];
 export type BlockType = (typeof BLOCK_TYPES)[number];
+/** Hall sector letter, `'A'` to `'T'`. */
+export type SectorName = (typeof SECTORS)[number];
 
 export interface TicketDto extends Omit<Ticket, '_id'> {
 	_id: string;

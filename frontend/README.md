@@ -89,7 +89,7 @@ The app is built with **React + TypeScript** and the following key technologies:
 -   **React Query (TanStack Query)** — API queries and mutations
 -   **React Context API** — global state (user, order)
 -   **sessionStorage** — auth data (`token`, `user-id`), the cart (`ORDERS`) and the discount `code`
--   **Mantine + Shadcn/ui** — UI components
+-   **Shadcn/ui** — UI components
 -   **TailwindCSS** — styling
 -   **React Hot Toast** — notifications
 
@@ -103,7 +103,7 @@ frontend/src/
 │   ├── layout/         # Navbar and LayoutWrapper
 │   └── pages/          # Error404
 ├── features/           # App features (counterparts of the backend modules)
-│   ├── auth/           # Login, sign-up, route protection, UserContext
+│   ├── auth/           # Login, sign-up, route protection, session helpers
 │   ├── users/          # Profile and user management
 │   ├── events/         # Events and favourites
 │   ├── orders/         # Cart, payment, order history, OrderContext
@@ -131,14 +131,11 @@ api/mutations/, api/queries/ (React Query hooks), components/, pages/, context/ 
 
 ## Contexts and State Management
 
-### UserContext
+### Session
 
-**File:** `context/UserContext.tsx`
+**File:** `features/auth/utils/session.ts`
 
-Manages user data:
-
--   `userId` — ID of the logged-in user (from sessionStorage)
--   `userProgress` — progress in the purchase process
+The token and the ID of the logged-in user live in sessionStorage. `getUserId()` and `isLoggedIn()` read them fresh on every call (so they are right straight after a login), and `saveSession()` stores them after a login or sign-up.
 
 ### OrderContext
 
@@ -209,7 +206,6 @@ The page shows:
 -   An "Add to / Remove from favourites" button
 -   A "Przejdź na forum" (Go to the forum) button
 -   **A "Wybierz sektor hali" (Choose a hall sector) button** → navigates to `/hall?eventId=${eventId}`
-
 
 ---
 
@@ -429,7 +425,6 @@ The page shows the purchased tickets as `Ticket` components with:
 -   **react-router-dom** — routing
 -   **@tanstack/react-query** — API query management
 -   **react-hook-form** — forms
--   **@mantine/core** + **@mantine/hooks** — UI components
 -   **@radix-ui/** — Shadcn/ui components
 -   **tailwindcss** — styling
 -   **react-hot-toast** — notifications
