@@ -2,6 +2,7 @@ import TicketModel from './tickets.model.ts';
 import EventModel from '../events/events.model.ts';
 import { COUNT_BLOCKS, COUNT_SEAT } from '@beatriz/shared/constants/hallCapacity';
 import type { FreeSectorsSummary, SectorCounts, TicketDocument } from './tickets.type.ts';
+import { AppError } from '../../utils/appError.ts';
 
 const CAPACITY_PER_SECTOR: number = COUNT_BLOCKS * COUNT_SEAT;
 
@@ -32,7 +33,7 @@ export const getFreeSectorsSummary = async (eventId: string): Promise<FreeSector
 	const event = await EventModel.findOne({ _id: eventId }).select('sectors -_id').exec();
 
 	if (!event) {
-		throw Object.assign(new Error('No event found with that ID'), { statusCode: 404 });
+		throw new AppError('No event found with that ID', 404);
 	}
 
 	const occupiedBySector: SectorCounts = countTicketsBySector(tickets);

@@ -38,24 +38,25 @@ export const verifyRefreshToken = (token: string): TokenPayload =>
 export const getBearerToken = (req: Request): string | undefined => {
 	const authorization: string | undefined = req.headers.authorization;
 
-	return authorization?.startsWith('Bearer') ? authorization.split(' ')[1] : undefined;
+	if (!authorization?.startsWith('Bearer')) {
+		return undefined;
+	}
+	return authorization.split(' ')[1];
 };
 
 /** Odczytuje refresh token z nagłówka `Cookie` (bez zależności od `cookie-parser`). */
 export const getRefreshTokenFromRequest = (req: Request): string | undefined => {
-	const cookieHeader: string = req.headers.cookie ?? '';
+	// Header looks like "theme=dark; refreshToken=abc.def"; the value itself may contain "=".
+	const cookies: string[] = (req.headers.cookie ?? '').split(';');
+	const prefix = `${REFRESH_TOKEN_COOKIE_NAME}=`;
+	const refreshTokenCookie = cookies.map(cookie => cookie.trim()).find(cookie => cookie.startsWith(prefix));
 
-	const cookies = cookieHeader.split(';').reduce<Record<string, string>>((acc, item) => {
-		const [key, ...rest] = item.trim().split('=');
-		const isMalformedCookie = !key || rest.length === 0;
+	if (!refreshTokenCookie) {
+		return undefined;
+	}
 
-		if (isMalformedCookie) return acc;
-
-		acc[key] = rest.join('=');
-		return acc;
-	}, {});
-
-	return cookies[REFRESH_TOKEN_COOKIE_NAME];
+	const refreshToken = refreshTokenCookie.slice(prefix.length);
+	return refreshToken || undefined;
 };
 
 const getRefreshTokenCookieOptions = () => {

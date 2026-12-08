@@ -8,11 +8,11 @@ import {
 	updateEventDescription,
 } from './events.service.ts';
 import type { Event, EventDto } from '@beatriz/shared/events';
-import type { EventRouteParams, EventWithDiscount } from './events.type.ts';
+import type { EventRouteParams, EventWithCurrentPrices } from './events.type.ts';
 
 export const getAllEvents = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
 	try {
-		const events: EventWithDiscount[] = await findUpcomingEvents();
+		const events: EventWithCurrentPrices[] = await findUpcomingEvents();
 		const eventsDto: EventDto[] = events.map(toEventDto);
 
 		res.status(200).json({
@@ -26,7 +26,7 @@ export const getAllEvents = async (req: Request, res: Response, next: NextFuncti
 
 export const getEvent = async (req: Request<EventRouteParams>, res: Response, next: NextFunction): Promise<void> => {
 	try {
-		const event: EventWithDiscount = await findEventById(req.params.id);
+		const event: EventWithCurrentPrices = await findEventById(req.params.id);
 		const eventDto: EventDto = toEventDto(event);
 
 		res.status(200).json({

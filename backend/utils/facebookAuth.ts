@@ -19,7 +19,7 @@ export const verifyFacebookToken = async (tokens: FacebookTokens): Promise<boole
 
 		return isSameUser && isNotExpired;
 	} catch (err) {
-		console.log(err);
+		console.error(err);
 		return false;
 	}
 };

@@ -8,8 +8,8 @@ export type EventType = (typeof EVENT_TYPES)[number];
 
 export interface EventDto extends Omit<Event, '_id' | 'createdAt' | 'updatedAt'> {
 	_id: string;
-	/** Rabat zależny od liczby dni do wydarzenia. */
-	discount?: number;
+	/** Mnożnik cen zależny od liczby dni do wydarzenia, np. 0.75 (-25%) albo 1.1 (+10%). */
+	priceMultiplier?: number;
 }
 
 export interface EventIdParams {

@@ -4,6 +4,7 @@ import { validateNonNegativeNumber } from '../../utils/validateNumbers.ts';
 import type { DiscountCodeRequest } from '@beatriz/shared/discountCodes';
 import type { UserDocument } from '../users/users.type.ts';
 import type { DiscountCodeDocument } from './discountCodes.type.ts';
+import { AppError } from '../../utils/appError.ts';
 
 export const findAllDiscountCodes = async (): Promise<DiscountCodeDocument[]> => {
 	return DiscountCodeModel.find().select('-__v');
@@ -35,15 +36,15 @@ export const getUsableDiscountCode = async (
 	const discountCode: DiscountCodeDocument | null = await DiscountCodeModel.findOne({ code });
 
 	if (!discountCode) {
-		throw Object.assign(new Error('Discount code not found.'), { statusCode: 404 });
+		throw new AppError('Discount code not found.', 404);
 	}
 
 	if (Date.now() > new Date(discountCode.expiration).getTime()) {
-		throw Object.assign(new Error('Discount code has expired.'), { statusCode: 400 });
+		throw new AppError('Discount code has expired.', 400);
 	}
 
 	if (orderTotal < discountCode.usageConditions) {
-		throw Object.assign(new Error('Total amount does not meet the usage conditions.'), { statusCode: 400 });
+		throw new AppError('Total amount does not meet the usage conditions.', 400);
 	}
 
 	const isAlreadyUsed: boolean = user.appliedDiscountCodes.some(
@@ -51,7 +52,7 @@ export const getUsableDiscountCode = async (
 	);
 
 	if (isAlreadyUsed) {
-		throw Object.assign(new Error('Discount code already applied.'), { statusCode: 409 });
+		throw new AppError('Discount code already applied.', 409);
 	}
 
 	return discountCode;
@@ -64,7 +65,7 @@ export const applyDiscountCode = async (userId: string, enteredCode: string, ord
 	const user: UserDocument | null = await UserModel.findById(userId);
 
 	if (!user) {
-		throw Object.assign(new Error('User not found.'), { statusCode: 404 });
+		throw new AppError('User not found.', 404);
 	}
 
 	const discountCode: DiscountCodeDocument = await getUsableDiscountCode(enteredCode, orderTotal, user);

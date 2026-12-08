@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { AppError } from '../../utils/appError.ts';
 
 const OBJECT_ID_REGEX = /^[a-f\d]{24}$/i;
 
@@ -15,5 +16,5 @@ export const validateObjectId = (
 		return;
 	}
 
-	next(Object.assign(new Error(`Invalid ${name}: ${value}`), { statusCode: 400 }));
+	next(new AppError(`Invalid ${name}: ${value}`, 400));
 };

@@ -4,7 +4,8 @@ export interface EventRouteParams {
 	id: string;
 }
 
-export type EventWithDiscount = Event & { discount?: number };
+/** Wydarzenie z cenami na dziś (po rabacie lub dopłacie zależnej od daty). */
+export type EventWithCurrentPrices = Event & { priceMultiplier?: number };
 
 /** Dane z formularza tworzenia wydarzenia (multipart): liczby i listy przychodzą jako napisy. */
 export interface CreateEventInput {

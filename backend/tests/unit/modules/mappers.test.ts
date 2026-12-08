@@ -52,7 +52,7 @@ describe('toUserDto', () => {
 });
 
 describe('toEventDto', () => {
-	it('converts the id to a string, keeps the discount and drops internal fields', () => {
+	it('converts the id to a string, keeps the price multiplier and drops internal fields', () => {
 		const date = new Date('2026-06-01');
 		const event = {
 			_id: objectId('e1'),
@@ -65,7 +65,7 @@ describe('toEventDto', () => {
 			sectors: ['A'],
 			prices: { normal: 90 },
 			type: 'concert',
-			discount: 0.1,
+			priceMultiplier: 0.9,
 			__v: 0,
 		};
 
@@ -81,7 +81,7 @@ describe('toEventDto', () => {
 			sectors: ['A'],
 			prices: { normal: 90 },
 			type: 'concert',
-			discount: 0.1,
+			priceMultiplier: 0.9,
 		};
 
 		expect(result).toStrictEqual(expected);

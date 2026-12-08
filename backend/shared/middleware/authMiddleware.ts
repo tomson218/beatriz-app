@@ -3,9 +3,9 @@ import UserModel from '../../modules/users/users.model.ts';
 import { getBearerToken, verifyAccessToken } from '../../utils/authTokens.ts';
 import type { UserRole } from '@beatriz/shared/users';
 import type { UserDocument } from '../../modules/users/users.type.ts';
+import { AppError } from '../../utils/appError.ts';
 
-const createForbiddenError = (): Error =>
-	Object.assign(new Error('You do not have permission to perform this action'), { statusCode: 403 });
+const createForbiddenError = (): Error => new AppError('You do not have permission to perform this action', 403);
 
 /** Wymaga zalogowania: weryfikuje access token i zapisuje użytkownika w `req.user`. */
 export const protect = async (req: Request, res: Response, next: NextFunction): Promise<void> => {

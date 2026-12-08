@@ -14,6 +14,7 @@ import type { OrderStatus, UpdateOrderStatusRequest } from '@beatriz/shared/orde
 import type { CheckoutRequestBody, PdfTicket, PreparedCheckout } from '../payments/payments.type.ts';
 import type { UserDocument } from '../users/users.type.ts';
 import type { OrderDocument } from './orders.type.ts';
+import { AppError } from '../../utils/appError.ts';
 
 const isOrderStatus = (value: unknown): value is OrderStatus => ORDER_STATUSES.includes(value as OrderStatus);
 
@@ -21,7 +22,7 @@ export const parseOrderStatus = (value: unknown): OrderStatus | undefined => {
 	if (value === undefined) return undefined;
 
 	if (!isOrderStatus(value)) {
-		throw Object.assign(new Error(`Invalid order status: ${String(value)}`), { statusCode: 400 });
+		throw new AppError(`Invalid order status: ${String(value)}`, 400);
 	}
 
 	return value;
@@ -29,7 +30,7 @@ export const parseOrderStatus = (value: unknown): OrderStatus | undefined => {
 
 export const parseOrderDecision = (value: unknown): UpdateOrderStatusRequest['status'] => {
 	if (value !== 'paid' && value !== 'rejected') {
-		throw Object.assign(new Error('Order status must be "paid" or "rejected".'), { statusCode: 400 });
+		throw new AppError('Order status must be "paid" or "rejected".', 400);
 	}
 
 	return value;
@@ -150,8 +151,8 @@ export const resolveOfflineOrder = async (
 		const orderExists = await OrderModel.exists({ _id: orderId });
 
 		throw orderExists
-			? Object.assign(new Error('This order is not waiting for an offline payment.'), { statusCode: 409 })
-			: Object.assign(new Error('No order found with that ID'), { statusCode: 404 });
+			? new AppError('This order is not waiting for an offline payment.', 409)
+			: new AppError('No order found with that ID', 404);
 	}
 
 	if (decision === 'rejected') {

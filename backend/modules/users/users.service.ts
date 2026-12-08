@@ -3,10 +3,11 @@ import UserModel from './users.model.ts';
 import type { Event } from '@beatriz/shared/events';
 import type { Cart, UpdateMeRequest, UpdateUserRequest } from '@beatriz/shared/users';
 import type { UserDocument } from './users.type.ts';
+import { AppError } from '../../utils/appError.ts';
 
 const requireUser = <T>(user: T | null, message = 'No user found with that ID'): T => {
 	if (!user) {
-		throw Object.assign(new Error(message), { statusCode: 404 });
+		throw new AppError(message, 404);
 	}
 
 	return user;
@@ -67,7 +68,7 @@ export const addFavouriteEvent = async (userId: string, eventId: string): Promis
 	const isAlreadyFavourite: boolean = user.favouriteEventIds.some(favouriteId => favouriteId.toString() === eventId);
 
 	if (isAlreadyFavourite) {
-		throw Object.assign(new Error('This event is on your list of favourites.'), { statusCode: 409 });
+		throw new AppError('This event is on your list of favourites.', 409);
 	}
 
 	user.favouriteEventIds.push(new mongoose.Types.ObjectId(eventId));
@@ -80,7 +81,7 @@ export const removeFavouriteEvent = async (userId: string, eventId: string): Pro
 	const favouriteIndex: number = user.favouriteEventIds.findIndex(favouriteId => favouriteId.toString() === eventId);
 
 	if (favouriteIndex === -1) {
-		throw Object.assign(new Error('This event is not on your list of favourites.'), { statusCode: 404 });
+		throw new AppError('This event is not on your list of favourites.', 404);
 	}
 
 	user.favouriteEventIds.splice(favouriteIndex, 1);

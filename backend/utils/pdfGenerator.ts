@@ -3,11 +3,12 @@ import { formattedDate, formattedTime } from './formattingDate.ts';
 import { getNameBlock, getNameTypeTicket } from './formattings.ts';
 import type { PdfTicket } from '../modules/payments/payments.type.ts';
 
+/** Builds a PDF with one box per ticket and returns it as a buffer (for the email attachment). */
 export const generatePDF = async (ticketList: PdfTicket[]): Promise<Buffer> => {
 	const doc = new PDFDocument({ margin: 50 });
 	const buffers: Buffer[] = [];
 
-	doc.on('data', buffers.push.bind(buffers));
+	doc.on('data', (chunk: Buffer) => buffers.push(chunk));
 
 	return new Promise((resolve, reject) => {
 		doc.on('end', () => {
@@ -33,7 +34,7 @@ export const generatePDF = async (ticketList: PdfTicket[]): Promise<Buffer> => {
 			doc.fontSize(12).font('Helvetica').fillColor('#000000');
 
 			doc.text(`Nazwa: ${ticket.name}`, 60, startY + 40);
-			doc.text(`Sector: ${ticket.sector}`, 60, startY + 55);
+			doc.text(`Sektor: ${ticket.sector}`, 60, startY + 55);
 
 			doc.text(`Strefa: ${getNameBlock(ticket.block)}`, 60, startY + 70);
 
@@ -41,11 +42,8 @@ export const generatePDF = async (ticketList: PdfTicket[]): Promise<Buffer> => {
 
 			doc.text(`Cena: ${ticket.price} PLN`, 300, startY + 40);
 			doc.text(`Typ: ${getNameTypeTicket(ticket.type)}`, 300, startY + 55);
-			doc.text(
-				`Data: ${formattedDate(new Date(ticket.date ?? Date.now()))} ${formattedTime(new Date(ticket.date ?? Date.now()))}`,
-				300,
-				startY + 70,
-			);
+			const eventDate = new Date(ticket.date ?? Date.now());
+			doc.text(`Data: ${formattedDate(eventDate)} ${formattedTime(eventDate)}`, 300, startY + 70);
 
 			doc.moveDown(5);
 		});

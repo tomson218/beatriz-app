@@ -26,16 +26,16 @@ describe('getNameTypeTicket', () => {
 	it.each([
 		['VIP', 'VIP'],
 		['normal', 'Normalny'],
-		['child', 'Dziecinny'],
+		['child', 'Dziecięcy'],
 	])('translates %s to %s', (type, expected) => {
 		const result = getNameTypeTicket(type);
 
 		expect(result).toBe(expected);
 	});
 
-	it.each(['senior', '', null, undefined])('falls back to "Unknown" for %s', type => {
+	it.each(['senior', '', null, undefined])('falls back to "Nieznany" for %s', type => {
 		const result = getNameTypeTicket(type);
-		const expected = 'Unknown';
+		const expected = 'Nieznany';
 
 		expect(result).toBe(expected);
 	});

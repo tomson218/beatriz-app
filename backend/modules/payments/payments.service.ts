@@ -21,6 +21,7 @@ import { stripe } from './payments.stripe.ts';
 import type { UserDocument } from '../users/users.type.ts';
 import type { DiscountCodeDocument } from '../discountCodes/discountCodes.type.ts';
 import type { CheckoutRequestBody, PdfTicket, PreparedCheckout } from './payments.type.ts';
+import { AppError } from '../../utils/appError.ts';
 
 const normalizeDiscountCode = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
@@ -50,10 +51,7 @@ const assertSeatsAreFree = async (tickets: RequestedTicket[]): Promise<void> => 
 	const takenTicket: RequestedTicket | undefined = seatedTickets.find((_, index) => takenFlags[index]);
 
 	if (takenTicket) {
-		throw Object.assign(
-			new Error(`Miejsce ${takenTicket.seating} w sektorze ${takenTicket.sector} jest już zajęte`),
-			{ statusCode: 409 },
-		);
+		throw new AppError(`Miejsce ${takenTicket.seating} w sektorze ${takenTicket.sector} jest już zajęte`, 409);
 	}
 };
 
@@ -224,7 +222,7 @@ export const fulfillCheckoutSession = async (session: Stripe.Checkout.Session): 
 	try {
 		await sendOrderConfirmation(user.email, totalAmount, currency, cart);
 	} catch {
-		throw Object.assign(new Error('Problem with sending an email.'), { statusCode: 500 });
+		throw new AppError('Problem with sending an email.', 500);
 	}
 
 	await UserModel.findByIdAndUpdate(user._id, { cart: [], myCart: [] });
