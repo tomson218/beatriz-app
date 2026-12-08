@@ -1,7 +1,8 @@
-import type { Event, EventType } from '@beatriz/shared/events';
+import type { Event, EventDto, EventType } from '@beatriz/shared/events';
 
+/** Route params are always strings, so the id comes from the DTO (not the ObjectId of the document). */
 export interface EventRouteParams {
-	id: string;
+	id: EventDto['_id'];
 }
 
 /** Wydarzenie z cenami na dziś (po rabacie lub dopłacie zależnej od daty). */

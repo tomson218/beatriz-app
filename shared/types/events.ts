@@ -13,7 +13,7 @@ export interface EventDto extends Omit<Event, '_id' | 'createdAt' | 'updatedAt'>
 }
 
 export interface EventIdParams {
-	eventId: string;
+	eventId: EventDto['_id'];
 }
 
 export interface EventFilter {
