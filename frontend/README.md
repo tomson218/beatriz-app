@@ -103,7 +103,7 @@ frontend/src/
 │   ├── layout/         # Navbar and LayoutWrapper
 │   └── pages/          # Error404
 ├── features/           # App features (counterparts of the backend modules)
-│   ├── auth/           # Login, sign-up, route protection, UserContext
+│   ├── auth/           # Login, sign-up, route protection, session helpers
 │   ├── users/          # Profile and user management
 │   ├── events/         # Events and favourites
 │   ├── orders/         # Cart, payment, order history, OrderContext
@@ -131,14 +131,11 @@ api/mutations/, api/queries/ (React Query hooks), components/, pages/, context/ 
 
 ## Contexts and State Management
 
-### UserContext
+### Session
 
-**File:** `context/UserContext.tsx`
+**File:** `features/auth/utils/session.ts`
 
-Manages user data:
-
--   `userId` — ID of the logged-in user (from sessionStorage)
--   `userProgress` — progress in the purchase process
+The token and the ID of the logged-in user live in sessionStorage. `getUserId()` and `isLoggedIn()` read them fresh on every call (so they are right straight after a login), and `saveSession()` stores them after a login or sign-up.
 
 ### OrderContext
 

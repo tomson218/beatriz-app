@@ -20,7 +20,7 @@ describe('Login page', () => {
 		const { user } = renderWithProviders(<Login />);
 
 		await user.click(screen.getByRole('button', { name: 'Zaloguj się' }));
-		const result = [await screen.findByText('Email is required'), screen.getByText('Hasło jest wymagane')];
+		const result = [await screen.findByText('Adres e-mail jest wymagany'), screen.getByText('Hasło jest wymagane')];
 
 		result.forEach(message => expect(message).toBeInTheDocument());
 	});

@@ -1,13 +1,15 @@
-import { hasAnyForumPosts, hasNoForumPosts, isPostAuthor } from '@/features/posts/utils/forum';
+import { isEmptyMessage, isPostAuthor } from '@/features/posts/utils/forum';
 
-describe('hasNoForumPosts / hasAnyForumPosts', () => {
+describe('isEmptyMessage', () => {
 	it.each([
-		[[], [true, false]],
-		[[{ message: 'Hej' }], [false, true]],
-	])('%j -> %j', (posts, expected) => {
-		const result = [hasNoForumPosts(posts), hasAnyForumPosts(posts)];
+		['', true],
+		['   \n\t', true],
+		['Hej', false],
+		['  Hej  ', false],
+	])('%j -> %s', (message, expected) => {
+		const result = isEmptyMessage(message);
 
-		expect(result).toEqual(expected);
+		expect(result).toBe(expected);
 	});
 });
 

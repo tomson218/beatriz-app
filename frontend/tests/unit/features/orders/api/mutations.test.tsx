@@ -139,7 +139,10 @@ describe('orders API mutations', () => {
 
 			act(() => hook.current.mutate(CART));
 			await waitFor(() => expect(hook.current.isError).toBe(true));
-			const result = { toast: vi.mocked(toast.error).mock.calls[0][0], storedCode: sessionStorage.getItem('code') };
+			const result = {
+				toast: vi.mocked(toast.error).mock.calls[0][0],
+				storedCode: sessionStorage.getItem('code'),
+			};
 			const expected = { toast: message, storedCode: '"PROMO20"' };
 
 			expect(result).toEqual(expected);

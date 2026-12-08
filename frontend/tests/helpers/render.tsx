@@ -6,7 +6,6 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { MantineProvider } from '@mantine/core';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { OrderContextProvider } from '@/features/orders/context/OrderContext';
-import { UserContextProvider } from '@/features/auth/context/UserContext';
 
 interface RenderWithProvidersOptions {
 	/** Start URL, e.g. `/hall?eventId=1`. Also set in `window.location`. */
@@ -39,11 +38,9 @@ export const LocationDisplay = () => {
 export const TestProviders = ({ children, queryClient }: { children: ReactNode; queryClient: QueryClient }) => (
 	<QueryClientProvider client={queryClient}>
 		<GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
-			<UserContextProvider>
-				<OrderContextProvider>
-					<MantineProvider>{children}</MantineProvider>
-				</OrderContextProvider>
-			</UserContextProvider>
+			<OrderContextProvider>
+				<MantineProvider>{children}</MantineProvider>
+			</OrderContextProvider>
 		</GoogleOAuthProvider>
 	</QueryClientProvider>
 );

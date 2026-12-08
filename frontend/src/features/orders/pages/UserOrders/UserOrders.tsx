@@ -1,4 +1,4 @@
-import { getItemSessionStorage } from '@/shared/utils/sessionStorage';
+import { getUserId } from '@/features/auth/utils/session';
 import useGetUserOrdersQuery from '@/features/orders/api/queries/useGetUserOrdersQuery';
 import Loader from '@/shared/components/libs/Loader/Loader';
 import { formattedDate, formattedTime } from '@/shared/utils/formatting-date';
@@ -7,7 +7,7 @@ import type { OrderDto } from '@beatriz/shared/orders';
 import classes from './UserOrders.module.css';
 
 const UserOrders = () => {
-	const userId = getItemSessionStorage<string>('user-id');
+	const userId = getUserId();
 
 	const { data: userOrders, isLoading: isUserOrdersLoading } = useGetUserOrdersQuery(userId);
 

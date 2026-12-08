@@ -3,7 +3,7 @@ import { useForm, SubmitHandler } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { useEffect } from 'react';
 import useUpdateUserDetailsMutation from '@/features/users/api/mutations/useUpdateUserDetailsMutation';
-import { getItemSessionStorage } from '@/shared/utils/sessionStorage';
+import { getUserId } from '@/features/auth/utils/session';
 import classes from './UpdateUserDetails.module.css';
 import type { UpdateMeRequest } from '@beatriz/shared/users';
 
@@ -22,7 +22,7 @@ import { FormField } from '@/shared/components/ui/FormField/FormField';
 import Form from '@/shared/components/Form/Form';
 
 const UpdateUserDetails = () => {
-	const userId: string | null = getItemSessionStorage<string>('user-id');
+	const userId = getUserId();
 
 	const { data: userDetails, isLoading: isUserDetailsLoading } = useGetUserByIdQuery(userId);
 

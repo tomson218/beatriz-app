@@ -1,9 +1,9 @@
-import { useContext, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import useGetTicketsByUserQuery from '@/features/tickets/api/queries/useGetTicketsByUserQuery';
 import Ticket from '@/features/tickets/components/Ticket/Ticket';
 import classes from './Tickets.module.css';
 import Loader from '@/shared/components/libs/Loader/Loader';
-import UserContext, { type UserContextType } from '@/features/auth/context/UserContext';
+import { getUserId } from '@/features/auth/utils/session';
 import useGetUserByIdQuery from '@/features/users/api/queries/useGetUserByIdQuery';
 import type { TicketDto } from '@beatriz/shared/tickets';
 
@@ -15,7 +15,7 @@ const TICKET_FILTERS: { value: TicketFilter; label: string; title: string; empty
 ];
 
 const Tickets = () => {
-	const { userId } = useContext<UserContextType>(UserContext);
+	const userId = getUserId() ?? '';
 
 	const { data: ticketsUser, isLoading: isTicketsUserLoading } = useGetTicketsByUserQuery(userId);
 

@@ -1,4 +1,4 @@
-import { buildBlocksUrl, isEmptyMessage, isSectorAvailable } from '@/features/tickets/utils/sector';
+import { buildBlocksUrl, isSectorAvailable } from '@/features/tickets/utils/sector';
 
 describe('isSectorAvailable', () => {
 	it.each([
@@ -23,19 +23,6 @@ describe('buildBlocksUrl', () => {
 	it('returns an empty string when no sector is selected', () => {
 		const result = buildBlocksUrl('event-1', '');
 		const expected = '';
-
-		expect(result).toBe(expected);
-	});
-});
-
-describe('isEmptyMessage', () => {
-	it.each([
-		['', true],
-		['   \n\t', true],
-		['Hej', false],
-		['  Hej  ', false],
-	])('%j -> %s', (message, expected) => {
-		const result = isEmptyMessage(message);
 
 		expect(result).toBe(expected);
 	});

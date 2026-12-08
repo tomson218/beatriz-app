@@ -61,7 +61,9 @@ describe('DiscountCodeForm', () => {
 		await applyCode(user, 'PROMO20');
 		await screen.findByText('Łączna kwota do zapłaty: 120.00 PLN');
 		const result = {
-			prices: JSON.parse(sessionStorage.getItem('ORDERS') ?? '[]').map((ticket: { price: number }) => ticket.price),
+			prices: JSON.parse(sessionStorage.getItem('ORDERS') ?? '[]').map(
+				(ticket: { price: number }) => ticket.price,
+			),
 			code: JSON.parse(sessionStorage.getItem('code') ?? 'null'),
 			storedTotalPrice: sessionStorage.getItem('totalPrice'),
 		};

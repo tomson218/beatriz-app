@@ -4,11 +4,11 @@ import EventCard from '@/features/events/components/EventCard/EventCard';
 import classes from './FavouirteEvents.module.css';
 
 const FavouriteEvents = () => {
-	const { data: favouriteEvents, isLoading: isFavouriteEventsLoading, refetch } = useGetFavouriteEventsQuery();
+	const { data: favouriteEvents = [], isLoading: isFavouriteEventsLoading, refetch } = useGetFavouriteEventsQuery();
 	const { mutate: removeEventFromFavourite } = useRemoveEventFromFavouriteMutation(refetch);
 
 	if (isFavouriteEventsLoading) {
-		return <section className={classes.loading}>Loading</section>;
+		return <section className={classes.loading}>Ładowanie...</section>;
 	}
 
 	return (
@@ -20,12 +20,11 @@ const FavouriteEvents = () => {
 			</header>
 
 			<ul className={classes.list}>
-				{favouriteEvents?.map(favouriteEvent => (
+				{favouriteEvents.map(favouriteEvent => (
 					<li key={favouriteEvent._id} className={classes.item}>
 						<EventCard
 							event={favouriteEvent}
 							isFavourite
-							onAddToFavourite={() => undefined}
 							onRemoveFromFavourite={removeEventFromFavourite}
 						/>
 					</li>

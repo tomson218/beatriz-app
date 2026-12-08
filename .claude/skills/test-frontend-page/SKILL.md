@@ -25,7 +25,7 @@ import { apiUrl, server } from '../../../../helpers/server';
 const { user, queryClient } = renderWithProviders(<Thing />, { route: '/things/1?tab=a', path: '/things/:id' });
 ```
 
--   `renderWithProviders` wraps React Query (no retries), Google OAuth, `UserContextProvider`, `OrderContextProvider`, Mantine and a `MemoryRouter`. `route` also sets `window.location`.
+-   `renderWithProviders` wraps React Query (no retries), Google OAuth, `OrderContextProvider`, Mantine and a `MemoryRouter`. `route` also sets `window.location`.
 -   Navigation: assert `screen.getByTestId('location')` text (rendered by the helper), e.g. `toHaveTextContent('/success')`.
 -   App state lives in sessionStorage (keys like `ORDERS`, `code`, `token`, `user-id`) — seed it **before** rendering with `sessionStorage.setItem(key, JSON.stringify(value))`.
 

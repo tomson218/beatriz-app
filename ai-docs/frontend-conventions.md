@@ -16,7 +16,7 @@ React 18 + Vite + TypeScript in `frontend/src/`. Import alias `@` → `src/`. Da
 
 ## State
 
--   `UserContext` (auth, purchase progress) and `OrderContext` (cart); the token, user id, cart and discount code are kept in sessionStorage (`shared/utils/sessionStorage.ts`).
+-   `OrderContext` holds the cart. The token, user id, cart and discount code are kept in sessionStorage (`shared/utils/sessionStorage.ts`); read the session through `features/auth/utils/session.ts` (`getUserId`, `isLoggedIn`, `saveSession`).
 -   The purchase flow pages (hall, blocks, seats, ticket choice, summary) keep their selection in the URL and read it with `useSearchParams`; the URL is the single source of truth, not component state.
 
 ## Styling
