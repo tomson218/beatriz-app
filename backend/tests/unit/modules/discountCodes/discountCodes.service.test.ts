@@ -4,7 +4,7 @@ import UserModel from '../../../../modules/users/users.model.ts';
 import { mockQuery } from '../../../helpers/mockQuery.ts';
 import { catchAsyncError } from '../../../helpers/catchError.ts';
 import {
-	applyDiscountCode,
+	applyDiscountCodeForUser,
 	createDiscountCode,
 	findAllDiscountCodes,
 	getUsableDiscountCode,
@@ -139,12 +139,12 @@ describe('getUsableDiscountCode', () => {
 	});
 });
 
-describe('applyDiscountCode', () => {
+describe('applyDiscountCodeForUser', () => {
 	it('returns the discount value', async () => {
 		User.findById.mockResolvedValue(fakeUser() as never);
 		DiscountCode.findOne.mockResolvedValue(fakeCode() as never);
 
-		const result = await applyDiscountCode('user-1', 'PROMO20', 150);
+		const result = await applyDiscountCodeForUser('user-1', 'PROMO20', 150);
 		const expected = 0.2;
 
 		expect(result).toBe(expected);
@@ -155,7 +155,7 @@ describe('applyDiscountCode', () => {
 		User.findById.mockResolvedValue(user as never);
 		DiscountCode.findOne.mockResolvedValue(fakeCode() as never);
 
-		await applyDiscountCode('user-1', 'PROMO20', 150);
+		await applyDiscountCodeForUser('user-1', 'PROMO20', 150);
 		const result = user.appliedDiscountCodes;
 		const expected = [{ isUsed: false, code: 'PROMO20' }];
 
@@ -164,7 +164,7 @@ describe('applyDiscountCode', () => {
 	});
 
 	it('rejects a negative order total before touching the database', async () => {
-		const result = await catchAsyncError(applyDiscountCode('user-1', 'PROMO20', -5));
+		const result = await catchAsyncError(applyDiscountCodeForUser('user-1', 'PROMO20', -5));
 		const expected = { statusCode: 400, message: 'Kwota zamówienia nie może być liczbą ujemną' };
 
 		expect(result).toMatchObject(expected);
@@ -174,7 +174,7 @@ describe('applyDiscountCode', () => {
 	it('throws 404 when the user does not exist', async () => {
 		User.findById.mockResolvedValue(null);
 
-		const result = await catchAsyncError(applyDiscountCode('user-1', 'PROMO20', 150));
+		const result = await catchAsyncError(applyDiscountCodeForUser('user-1', 'PROMO20', 150));
 		const expected = { statusCode: 404, message: 'User not found.' };
 
 		expect(result).toMatchObject(expected);
@@ -185,7 +185,7 @@ describe('applyDiscountCode', () => {
 		User.findById.mockResolvedValue(user as never);
 		DiscountCode.findOne.mockResolvedValue(null);
 
-		const result = await catchAsyncError(applyDiscountCode('user-1', 'NOPE', 150));
+		const result = await catchAsyncError(applyDiscountCodeForUser('user-1', 'NOPE', 150));
 		const expected = { statusCode: 404 };
 
 		expect(result).toMatchObject(expected);

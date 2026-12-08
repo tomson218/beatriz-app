@@ -25,7 +25,6 @@ const User = vi.mocked(UserModel);
 const EVENT_ID = 'a'.repeat(24);
 const OTHER_EVENT_ID = 'b'.repeat(24);
 const noUserWithId = { statusCode: 404, message: 'No user found with that ID' };
-const userNotFound = { statusCode: 404, message: 'User not found.' };
 
 const userWithFavourites = (ids: string[]) => ({
 	favouriteEventIds: ids.map(id => new mongoose.Types.ObjectId(id)),
@@ -162,7 +161,7 @@ describe('findFavouriteEvents', () => {
 		User.findById.mockReturnValue(mockQuery(null) as never);
 
 		const result = await catchAsyncError(findFavouriteEvents('missing'));
-		const expected = userNotFound;
+		const expected = noUserWithId;
 
 		expect(result).toMatchObject(expected);
 	});
@@ -205,7 +204,7 @@ describe('addFavouriteEvent', () => {
 		User.findById.mockResolvedValue(null);
 
 		const result = await catchAsyncError(addFavouriteEvent('missing', EVENT_ID));
-		const expected = userNotFound;
+		const expected = noUserWithId;
 
 		expect(result).toMatchObject(expected);
 	});

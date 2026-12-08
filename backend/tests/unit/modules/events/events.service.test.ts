@@ -3,7 +3,7 @@ import EventModel from '../../../../modules/events/events.model.ts';
 import { mockQuery } from '../../../helpers/mockQuery.ts';
 import { catchAsyncError } from '../../../helpers/catchError.ts';
 import {
-	createEvent,
+	createEventFromForm,
 	deleteEventById,
 	findEventById,
 	findUpcomingEvents,
@@ -91,7 +91,7 @@ describe('findEventById', () => {
 	});
 });
 
-describe('createEvent', () => {
+describe('createEventFromForm', () => {
 	const input = {
 		name: 'Koncert',
 		date: '2026-06-01T20:00:00Z',
@@ -108,14 +108,14 @@ describe('createEvent', () => {
 	it('returns the created event', async () => {
 		Event.create.mockResolvedValue('created' as never);
 
-		const result = await createEvent(input as never, 'event-1.jpg');
+		const result = await createEventFromForm(input as never, 'event-1.jpg');
 		const expected = 'created';
 
 		expect(result).toBe(expected);
 	});
 
 	it('parses prices and comma-separated lists from the form data', async () => {
-		await createEvent(input as never, 'event-1.jpg');
+		await createEventFromForm(input as never, 'event-1.jpg');
 		const expected = {
 			name: 'Koncert',
 			date: '2026-06-01T20:00:00Z',
@@ -136,7 +136,7 @@ describe('createEvent', () => {
 		['normal', '-10', 'Cena biletu normalnego'],
 		['vip', 'abc', 'Cena biletu VIP'],
 	])('rejects an invalid %s price (%s)', async (field, value, label) => {
-		const result = await catchAsyncError(createEvent({ ...input, [field]: value } as never));
+		const result = await catchAsyncError(createEventFromForm({ ...input, [field]: value } as never));
 		const expected = { statusCode: 400, message: `${label} musi być liczbą dodatnią` };
 
 		expect(result).toMatchObject(expected);

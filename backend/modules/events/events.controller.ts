@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { toEventDto } from './events.mapper.ts';
 import {
-	createEvent as createNewEvent,
+	createEventFromForm,
 	deleteEventById,
 	findEventById,
 	findUpcomingEvents,
@@ -40,7 +40,7 @@ export const getEvent = async (req: Request<EventRouteParams>, res: Response, ne
 
 export const createEvent = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
 	try {
-		const event: Event = await createNewEvent(req.body, req.file?.filename);
+		const event: Event = await createEventFromForm(req.body, req.file?.filename);
 		const eventDto: EventDto = toEventDto(event);
 
 		res.status(201).json({

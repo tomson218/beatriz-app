@@ -59,7 +59,11 @@ export const getUsableDiscountCode = async (
 };
 
 /** Zapisuje kod jako zastosowany przez użytkownika i zwraca wartość rabatu (ułamek od 0 do 1). */
-export const applyDiscountCode = async (userId: string, enteredCode: string, orderTotal: number): Promise<number> => {
+export const applyDiscountCodeForUser = async (
+	userId: string,
+	enteredCode: string,
+	orderTotal: number,
+): Promise<number> => {
 	validateNonNegativeNumber(orderTotal, 'Kwota zamówienia');
 
 	const user: UserDocument | null = await UserModel.findById(userId);

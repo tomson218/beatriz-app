@@ -5,11 +5,13 @@ import type { Cart, UpdateMeRequest, UpdateUserRequest } from '@beatriz/shared/u
 import type { UserDocument } from './users.type.ts';
 import { AppError } from '../../utils/appError.ts';
 
-const requireUser = <T>(user: T | null, message = 'No user found with that ID'): T => {
-	if (!user) {
-		throw new AppError(message, 404);
-	}
+const USER_NOT_FOUND = 'No user found with that ID';
 
+/** Throws 404 when the user does not exist. */
+const requireUser = (user: UserDocument | null): UserDocument => {
+	if (!user) {
+		throw new AppError(USER_NOT_FOUND, 404);
+	}
 	return user;
 };
 
@@ -54,16 +56,16 @@ export const deleteUserById = async (id: string): Promise<void> => {
 };
 
 export const findFavouriteEvents = async (userId: string): Promise<Event[]> => {
-	const user = requireUser(
-		await UserModel.findById(userId).populate<{ favouriteEvents: Event[] }>('favouriteEvents').exec(),
-		'User not found.',
-	);
+	const user = await UserModel.findById(userId).populate<{ favouriteEvents: Event[] }>('favouriteEvents').exec();
 
+	if (!user) {
+		throw new AppError(USER_NOT_FOUND, 404);
+	}
 	return user.favouriteEvents;
 };
 
 export const addFavouriteEvent = async (userId: string, eventId: string): Promise<void> => {
-	const user: UserDocument = requireUser(await UserModel.findById(userId), 'User not found.');
+	const user = requireUser(await UserModel.findById(userId));
 
 	const isAlreadyFavourite: boolean = user.favouriteEventIds.some(favouriteId => favouriteId.toString() === eventId);
 
@@ -76,7 +78,7 @@ export const addFavouriteEvent = async (userId: string, eventId: string): Promis
 };
 
 export const removeFavouriteEvent = async (userId: string, eventId: string): Promise<void> => {
-	const user: UserDocument = requireUser(await UserModel.findById(userId), 'User not found.');
+	const user = requireUser(await UserModel.findById(userId));
 
 	const favouriteIndex: number = user.favouriteEventIds.findIndex(favouriteId => favouriteId.toString() === eventId);
 

@@ -8,13 +8,7 @@ import { AppError } from '../../utils/appError.ts';
 /** Zamienia listę rozdzieloną przecinkami na tablicę bez zbędnych spacji. */
 const parseCommaSeparatedList = (value: string): string[] => value.split(',').map(item => item.trim());
 
-const requireEvent = <T>(event: T | null): T => {
-	if (!event) {
-		throw new AppError('No event found with that ID', 404);
-	}
-
-	return event;
-};
+const EVENT_NOT_FOUND = 'No event found with that ID';
 
 /** Przelicza ceny wydarzenia z rabatem lub dopłatą zależną od liczby dni do wydarzenia. */
 const withCurrentPrices = (event: Event): EventWithCurrentPrices => {
@@ -35,10 +29,14 @@ export const findUpcomingEvents = async (): Promise<EventWithCurrentPrices[]> =>
 export const findEventById = async (id: string): Promise<EventWithCurrentPrices> => {
 	const event: Event | null = await EventModel.findById(id).select('-__v').lean();
 
-	return withCurrentPrices(requireEvent(event));
+	if (!event) {
+		throw new AppError(EVENT_NOT_FOUND, 404);
+	}
+	return withCurrentPrices(event);
 };
 
-export const createEvent = async (input: CreateEventInput, imageFilename?: string): Promise<Event> => {
+/** Saves a new event from the admin form (prices and lists arrive as text). */
+export const createEventFromForm = async (input: CreateEventInput, imageFilename?: string): Promise<Event> => {
 	const childPrice: number = Number(input.child);
 	const normalPrice: number = Number(input.normal);
 	const vipPrice: number = Number(input.vip);
@@ -61,9 +59,18 @@ export const createEvent = async (input: CreateEventInput, imageFilename?: strin
 };
 
 export const updateEventDescription = async (id: string, description: string): Promise<Event> => {
-	return requireEvent(await EventModel.findByIdAndUpdate(id, { description }, { new: true }));
+	const event = await EventModel.findByIdAndUpdate(id, { description }, { new: true });
+
+	if (!event) {
+		throw new AppError(EVENT_NOT_FOUND, 404);
+	}
+	return event;
 };
 
 export const deleteEventById = async (id: string): Promise<void> => {
-	requireEvent(await EventModel.findByIdAndDelete(id));
+	const deletedEvent = await EventModel.findByIdAndDelete(id);
+
+	if (!deletedEvent) {
+		throw new AppError(EVENT_NOT_FOUND, 404);
+	}
 };
