@@ -17,8 +17,8 @@ Express + Mongoose API in `backend/`, ESM TypeScript run natively by Node 22.18+
 
 ## Errors
 
--   `backend/shared/middleware/errorHandler.ts` turns every error into `{ status: 'fail' | 'error', message }` via an ordered rule list.
--   Throw errors with a `statusCode` to get a 4xx response.
+-   `backend/shared/middleware/errorHandler.ts` turns every error into `{ status: 'fail' | 'error', message }` with a plain `if` chain in `toHttpError`.
+-   Throw `new AppError(message, statusCode)` from `backend/utils/appError.ts` to get a 4xx response.
 
 ## Auth
 

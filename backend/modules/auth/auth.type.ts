@@ -1,21 +1,16 @@
-import type { AuthUserRequest } from '@beatriz/shared/auth';
+import type { AuthUserRequest, FacebookUserProfile } from '@beatriz/shared/auth';
+import type { User } from '@beatriz/shared/users';
 import type { UserDocument } from '../users/users.type.ts';
 
-/** Dane z tokenu Google, których używamy do założenia lub powiązania konta. */
-export interface GoogleTokenPayload {
-	email: string;
+export type GoogleTokenPayload = Pick<User, 'email'> & {
 	sub: string;
-}
+};
 
-/** Dane profilu Facebooka zapisywane przy koncie. */
-export interface FacebookData {
-	id: string;
-	picture: string;
-	firstName: string;
-	lastName: string;
-}
+export type FacebookData = Pick<FacebookUserProfile, 'id'> &
+	Pick<AuthUserRequest, 'firstName' | 'lastName'> & {
+		picture: string;
+	};
 
-/** Wynik logowania przez dostawcę zewnętrznego: konto i informacja, czy dopiero je założono. */
 export interface SocialLoginResult {
 	user: UserDocument;
 	isNewUser: boolean;

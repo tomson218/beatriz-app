@@ -34,7 +34,7 @@ Reference: `backend/modules/discountCodes/` (all files short). Use the same name
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `<name>.model.ts`      | `const ThingModel = model('Thing', thingSchema, '<collection>'); export default ThingModel;` — nothing else                                      |
 | `<name>.type.ts`       | `export type ThingDocument = HydratedDocumentFromSchema<typeof thingSchema>;` plus backend-only types (route params etc.)                        |
-| `<name>.service.ts`    | business logic, throws `Object.assign(new Error(msg), { statusCode })`                                                                           |
+| `<name>.service.ts`    | business logic, throws `new AppError(msg, statusCode)`                                                                                           |
 | `<name>.mapper.ts`     | `toThingDto(doc): ThingDto` with `_id: doc._id.toString()` and explicit fields                                                                   |
 | `<name>.controller.ts` | thin try/catch → `res.status(..).json({ status: 'success', data: {...} })`, `next(error)`                                                        |
 | `<name>.routes.ts`     | `express.Router({ caseSensitive: true, strict: true })`, `protect`/`restrictTo`, `router.param('id', validateObjectId)`, `export default router` |

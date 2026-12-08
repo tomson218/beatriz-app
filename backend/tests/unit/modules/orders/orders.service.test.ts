@@ -12,7 +12,7 @@ import {
 import { mockQuery } from '../../../helpers/mockQuery.ts';
 import { catchAsyncError, catchError } from '../../../helpers/catchError.ts';
 import {
-	createOfflineOrder,
+	createPendingOfflineOrder,
 	expireOverdueOfflineOrders,
 	findAllOrders,
 	findOrdersOfUser,
@@ -68,7 +68,7 @@ describe('parseOrderStatus', () => {
 
 	it.each(['PAID', '', 'cancelled', null, 1])('rejects %s with 400', status => {
 		const result = catchError(() => parseOrderStatus(status));
-		const expected = { statusCode: 400, message: `Invalid order status: ${String(status)}` };
+		const expected = { statusCode: 400, message: `Nieprawidłowy status zamówienia: ${String(status)}` };
 
 		expect(result).toMatchObject(expected);
 	});
@@ -84,7 +84,7 @@ describe('parseOrderDecision', () => {
 
 	it.each(['pending', 'expired', undefined, 'PAID'])('rejects %s with 400', decision => {
 		const result = catchError(() => parseOrderDecision(decision));
-		const expected = { statusCode: 400, message: 'Order status must be "paid" or "rejected".' };
+		const expected = { statusCode: 400, message: 'Status zamówienia musi mieć wartość "paid" albo "rejected".' };
 
 		expect(result).toMatchObject(expected);
 	});
@@ -132,7 +132,7 @@ describe('findOrdersOfUser', () => {
 	});
 });
 
-describe('createOfflineOrder', () => {
+describe('createPendingOfflineOrder', () => {
 	const items = [{ price: 90 }];
 
 	beforeEach(() => {
@@ -144,14 +144,14 @@ describe('createOfflineOrder', () => {
 	});
 
 	it('returns the created order', async () => {
-		const result = await createOfflineOrder({ _id: 'user-1' } as never, { products: [] });
+		const result = await createPendingOfflineOrder({ _id: 'user-1' } as never, { products: [] });
 		const expected = { _id: 'order-1' };
 
 		expect(result).toEqual(expected);
 	});
 
 	it('creates a pending offline order', async () => {
-		await createOfflineOrder({ _id: 'user-1' } as never, { products: [] });
+		await createPendingOfflineOrder({ _id: 'user-1' } as never, { products: [] });
 		const expected = {
 			totalAmount: 90,
 			date: NOW,
@@ -168,7 +168,7 @@ describe('createOfflineOrder', () => {
 	});
 
 	it('reserves seats with pending tickets linked to the order', async () => {
-		await createOfflineOrder({ _id: 'user-1' } as never, { products: [] });
+		await createPendingOfflineOrder({ _id: 'user-1' } as never, { products: [] });
 		const expectedTicketArgs = [items, 'user-1', { orderId: 'order-1', status: 'pending' }];
 		const expectedTickets = ['ticket'];
 
@@ -179,7 +179,7 @@ describe('createOfflineOrder', () => {
 	it('stores no discount code when none was used', async () => {
 		vi.mocked(prepareCheckout).mockResolvedValue({ items: [], discountCode: '' } as never);
 
-		await createOfflineOrder({ _id: 'user-1' } as never, { products: [] });
+		await createPendingOfflineOrder({ _id: 'user-1' } as never, { products: [] });
 		const expected = expect.objectContaining({ discountCode: undefined });
 
 		expect(Order.create).toHaveBeenCalledWith(expected);
@@ -188,7 +188,7 @@ describe('createOfflineOrder', () => {
 	it('does not create an order when checkout validation fails', async () => {
 		vi.mocked(prepareCheckout).mockRejectedValue(Object.assign(new Error('taken'), { statusCode: 409 }));
 
-		const result = await catchAsyncError(createOfflineOrder({ _id: 'user-1' } as never, { products: [] }));
+		const result = await catchAsyncError(createPendingOfflineOrder({ _id: 'user-1' } as never, { products: [] }));
 		const expected = { statusCode: 409, message: 'taken' };
 
 		expect(result).toMatchObject(expected);
@@ -321,9 +321,7 @@ describe('resolveOfflineOrder', () => {
 				{
 					name: 'Koncert',
 					date: new Date('2026-02-01'),
-					sector: 'A',
-					block: 'blue',
-					seating: 3,
+					seating: { sector: 'A', block: 'blue', seat: 3 },
 					price: 90,
 					type: 'normal',
 				},
@@ -374,9 +372,9 @@ describe('resolveOfflineOrder', () => {
 		[
 			'exists but is not waiting for an offline payment',
 			{ _id: 'order-1' },
-			{ statusCode: 409, message: 'This order is not waiting for an offline payment.' },
+			{ statusCode: 409, message: 'To zamówienie nie czeka na wpłatę offline.' },
 		],
-		['does not exist', null, { statusCode: 404, message: 'No order found with that ID' }],
+		['does not exist', null, { statusCode: 404, message: 'Nie znaleziono zamówienia o podanym ID.' }],
 	])('throws when the order %s', async (_label, existing, expected) => {
 		Order.findOneAndUpdate.mockReturnValue(mockQuery(null) as never);
 		Order.exists.mockResolvedValue(existing as never);

@@ -20,7 +20,7 @@ Used by both payment paths. Prices are **always computed on the server**; the cl
 
 ```text
 Frontend useCreateCheckoutSessionMutation → POST /api/v2/checkout-sessions { products, discountCode }
-  createCheckoutSession: prepareCheckout → save items to user.myCart (client cannot change it)
+  createStripeCheckoutSession: prepareCheckout → save items to user.myCart (client cannot change it)
   → stripe.checkout.sessions.create({ line_items, success_url: CLIENT_URL/success, cancel_url: CLIENT_URL/cancel,
        metadata: { userId: JSON.stringify(id), discountCode: JSON.stringify(code|null) } })
   → returns session.url → browser redirects to Stripe
@@ -43,7 +43,7 @@ Rules:
 
 ```text
 Frontend useCreateOfflineOrderMutation → POST /api/v2/orders { products, discountCode }
-  createOfflineOrder: prepareCheckout → Order { paymentMethod: 'offline', status: 'pending' }
+  createPendingOfflineOrder: prepareCheckout → Order { paymentMethod: 'offline', status: 'pending' }
   + Tickets with status 'pending' (reserve seats)
 Admin (PendingOrders, useUpdateOrderStatusMutation) → PATCH /api/v2/orders/:id { status: 'paid' | 'rejected' }
   resolveOfflineOrder: only pending, not overdue (else 409/404)

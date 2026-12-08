@@ -20,7 +20,7 @@ Reference module (small, complete): `backend/modules/discountCodes/`. Copy its p
 
     - Takes plain values (`userId: string`, request body), not `req`/`res`.
     - Validate numbers with `utils/validateNumbers.ts` (`validateNonNegativeNumber(value, 'Polish label')`).
-    - Signal HTTP errors by throwing: `throw Object.assign(new Error('Discount code not found.'), { statusCode: 404 })`. 4xx messages reach the client; anything without `statusCode` becomes a generic 500.
+    - Signal HTTP errors by throwing: `throw new AppError('Nie znaleziono kodu rabatowego.', 404)` (from `backend/utils/appError.ts`). 4xx messages reach the client; anything without `statusCode` becomes a generic 500.
     - Build documents from explicit fields — never spread the request body into `Model.create`.
     - Return Mongoose documents typed with `<Name>Document` from `<module>.type.ts`.
 

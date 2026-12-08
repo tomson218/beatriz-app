@@ -5,8 +5,6 @@ import { mockQuery } from '../../../helpers/mockQuery.ts';
 import { catchAsyncError } from '../../../helpers/catchError.ts';
 import {
 	addFavouriteEvent,
-	deactivateAccount,
-	deleteUserById,
 	findAllUsers,
 	findFavouriteEvents,
 	findUserById,
@@ -17,15 +15,14 @@ import {
 } from '../../../../modules/users/users.service.ts';
 
 vi.mock('../../../../modules/users/users.model.ts', () => ({
-	default: { find: vi.fn(), findById: vi.fn(), findByIdAndUpdate: vi.fn(), findByIdAndDelete: vi.fn() },
+	default: { find: vi.fn(), findById: vi.fn(), findByIdAndUpdate: vi.fn() },
 }));
 
 const User = vi.mocked(UserModel);
 
 const EVENT_ID = 'a'.repeat(24);
 const OTHER_EVENT_ID = 'b'.repeat(24);
-const noUserWithId = { statusCode: 404, message: 'No user found with that ID' };
-const userNotFound = { statusCode: 404, message: 'User not found.' };
+const noUserWithId = { statusCode: 404, message: 'Nie znaleziono użytkownika o podanym ID.' };
 
 const userWithFavourites = (ids: string[]) => ({
 	favouriteEventIds: ids.map(id => new mongoose.Types.ObjectId(id)),
@@ -119,33 +116,6 @@ describe('updateUserByAdmin', () => {
 	});
 });
 
-describe('deactivateAccount / deleteUserById', () => {
-	it('deactivates the account instead of deleting it', async () => {
-		await deactivateAccount('u1');
-		const expected = { active: false };
-
-		expect(User.findByIdAndUpdate).toHaveBeenCalledWith('u1', expected);
-	});
-
-	it('deletes the user', async () => {
-		User.findByIdAndDelete.mockResolvedValue({ _id: 'u1' } as never);
-
-		const result = await deleteUserById('u1');
-
-		expect(result).toBeUndefined();
-		expect(User.findByIdAndDelete).toHaveBeenCalledWith('u1');
-	});
-
-	it('throws 404 when deleting a user that does not exist', async () => {
-		User.findByIdAndDelete.mockResolvedValue(null);
-
-		const result = await catchAsyncError(deleteUserById('missing'));
-		const expected = noUserWithId;
-
-		expect(result).toMatchObject(expected);
-	});
-});
-
 describe('findFavouriteEvents', () => {
 	it('returns the populated favourite events', async () => {
 		const query = mockQuery({ favouriteEvents: [{ name: 'Koncert' }] });
@@ -162,7 +132,7 @@ describe('findFavouriteEvents', () => {
 		User.findById.mockReturnValue(mockQuery(null) as never);
 
 		const result = await catchAsyncError(findFavouriteEvents('missing'));
-		const expected = userNotFound;
+		const expected = noUserWithId;
 
 		expect(result).toMatchObject(expected);
 	});
@@ -186,7 +156,7 @@ describe('addFavouriteEvent', () => {
 		User.findById.mockResolvedValue(user as never);
 
 		const result = await catchAsyncError(addFavouriteEvent('u1', EVENT_ID));
-		const expected = { statusCode: 409, message: 'This event is on your list of favourites.' };
+		const expected = { statusCode: 409, message: 'To wydarzenie jest już na liście ulubionych.' };
 
 		expect(result).toMatchObject(expected);
 		expect(user.save).not.toHaveBeenCalled();
@@ -205,7 +175,7 @@ describe('addFavouriteEvent', () => {
 		User.findById.mockResolvedValue(null);
 
 		const result = await catchAsyncError(addFavouriteEvent('missing', EVENT_ID));
-		const expected = userNotFound;
+		const expected = noUserWithId;
 
 		expect(result).toMatchObject(expected);
 	});
@@ -229,7 +199,7 @@ describe('removeFavouriteEvent', () => {
 		User.findById.mockResolvedValue(user as never);
 
 		const result = await catchAsyncError(removeFavouriteEvent('u1', EVENT_ID));
-		const expected = { statusCode: 404, message: 'This event is not on your list of favourites.' };
+		const expected = { statusCode: 404, message: 'Tego wydarzenia nie ma na liście ulubionych.' };
 
 		expect(result).toMatchObject(expected);
 		expect(user.save).not.toHaveBeenCalled();

@@ -1,9 +1,3 @@
-/*
-
-ADDING RELATIVE PATHS IN IMPORTS IN TYPESCRIPT 6.0.3 WITH NODENEXT MODULE SYSTEM
-
-*/
-
 import express from 'express';
 import { protect, restrictTo } from '../../shared/middleware/authMiddleware.ts';
 import { getAllEvents, createEvent, getEvent, updateEvent, deleteEvent } from './events.controller.ts';

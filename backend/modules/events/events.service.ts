@@ -1,43 +1,39 @@
 import EventModel from './events.model.ts';
-import { calcDiscountPrice, calcPricesAfterDiscount } from '../../utils/discounts.ts';
+import { getPriceMultiplier, applyPriceMultiplier } from '../../utils/discounts.ts';
 import { validatePositiveNumber } from '../../utils/validateNumbers.ts';
 import type { Event } from '@beatriz/shared/events';
-import type { CreateEventInput, EventWithDiscount } from './events.type.ts';
+import type { CreateEventInput, EventWithCurrentPrices } from './events.type.ts';
+import { AppError } from '../../utils/appError.ts';
 
-/** Zamienia listę rozdzieloną przecinkami na tablicę bez zbędnych spacji. */
 const parseCommaSeparatedList = (value: string): string[] => value.split(',').map(item => item.trim());
 
-const requireEvent = <T>(event: T | null): T => {
-	if (!event) {
-		throw Object.assign(new Error('No event found with that ID'), { statusCode: 404 });
-	}
+const EVENT_NOT_FOUND = 'Nie znaleziono wydarzenia o podanym ID.';
 
-	return event;
+const withCurrentPrices = (event: Event): EventWithCurrentPrices => {
+	const priceMultiplier = getPriceMultiplier(event.date);
+	const prices = applyPriceMultiplier(priceMultiplier, event.prices as Record<string, number>) as Event['prices'];
+
+	return { ...event, priceMultiplier, prices };
 };
 
-/** Dolicza do wydarzenia rabat (lub dopłatę) zależny od liczby dni do wydarzenia i przelicza ceny. */
-const withDiscountedPrices = (event: Event): EventWithDiscount => {
-	const discount: number = calcDiscountPrice(event.date);
-	const prices = calcPricesAfterDiscount(discount, event.prices as Record<string, number>) as Event['prices'];
-
-	return { ...event, discount, prices };
-};
-
-export const findUpcomingEvents = async (): Promise<EventWithDiscount[]> => {
+export const findUpcomingEvents = async (): Promise<EventWithCurrentPrices[]> => {
 	const events: Event[] = await EventModel.find({ date: { $gte: new Date() } })
 		.sort({ date: 1 })
 		.lean();
 
-	return events.map(withDiscountedPrices);
+	return events.map(withCurrentPrices);
 };
 
-export const findEventById = async (id: string): Promise<EventWithDiscount> => {
+export const findEventById = async (id: string): Promise<EventWithCurrentPrices> => {
 	const event: Event | null = await EventModel.findById(id).select('-__v').lean();
 
-	return withDiscountedPrices(requireEvent(event));
+	if (!event) {
+		throw new AppError(EVENT_NOT_FOUND, 404);
+	}
+	return withCurrentPrices(event);
 };
 
-export const createEvent = async (input: CreateEventInput, imageFilename?: string): Promise<Event> => {
+export const createEventFromForm = async (input: CreateEventInput, imageFilename?: string): Promise<Event> => {
 	const childPrice: number = Number(input.child);
 	const normalPrice: number = Number(input.normal);
 	const vipPrice: number = Number(input.vip);
@@ -60,9 +56,18 @@ export const createEvent = async (input: CreateEventInput, imageFilename?: strin
 };
 
 export const updateEventDescription = async (id: string, description: string): Promise<Event> => {
-	return requireEvent(await EventModel.findByIdAndUpdate(id, { description }, { new: true }));
+	const event = await EventModel.findByIdAndUpdate(id, { description }, { new: true });
+
+	if (!event) {
+		throw new AppError(EVENT_NOT_FOUND, 404);
+	}
+	return event;
 };
 
 export const deleteEventById = async (id: string): Promise<void> => {
-	requireEvent(await EventModel.findByIdAndDelete(id));
+	const deletedEvent = await EventModel.findByIdAndDelete(id);
+
+	if (!deletedEvent) {
+		throw new AppError(EVENT_NOT_FOUND, 404);
+	}
 };

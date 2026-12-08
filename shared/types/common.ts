@@ -16,7 +16,7 @@ export interface MessageResponse {
 	message: string;
 }
 
-/** Odpowiedź błędu (4xx/5xx), np. `{ status: 'fail', message: 'Incorrect email or password' }`. */
+/** Odpowiedź błędu (4xx/5xx), np. `{ status: 'fail', message: 'Nieprawidłowy e-mail lub hasło.' }`. */
 export interface ErrorResponse {
 	status: Exclude<ApiStatus, 'success'>;
 	message: string;

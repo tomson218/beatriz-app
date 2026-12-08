@@ -41,10 +41,6 @@ const UserProfile = () => {
 				<Button asChild className={classes['profile-button']}>
 					<Link to='/update-userdetails'>Edytuj</Link>
 				</Button>
-				{/* TODO: wire to DELETE /users/me (needs a confirmation dialog). */}
-				<Button variant='destructive' className={classes['profile-button']}>
-					Usuń
-				</Button>
 			</nav>
 		</main>
 	);

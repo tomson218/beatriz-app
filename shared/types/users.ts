@@ -42,7 +42,7 @@ export interface UpdateUserRequest extends UpdateMeRequest {
 }
 
 export interface UserIdParams {
-	id: string;
+	id: UserDto['_id'];
 }
 
 export interface AddCartRequest {

@@ -7,9 +7,9 @@ const connectDB = async (): Promise<void> => {
 			throw new Error('DATABASE environment variable is not defined.');
 		}
 
-		const DATABASE = dbUri.replace('<PASSWORD>', process.env.DATABASE_PASSWORD || '');
+		const connectionString = dbUri.replace('<PASSWORD>', process.env.DATABASE_PASSWORD || '');
 
-		await mongoose.connect(DATABASE);
+		await mongoose.connect(connectionString);
 		console.log('DB connection successful!');
 	} catch (err) {
 		console.error('DB connection failed:', err);

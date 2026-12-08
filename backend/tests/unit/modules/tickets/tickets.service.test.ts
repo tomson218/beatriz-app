@@ -89,7 +89,7 @@ describe('getFreeSectorsSummary', () => {
 		Event.findOne.mockReturnValue(mockQuery(null) as never);
 
 		const result = await catchAsyncError(getFreeSectorsSummary('missing'));
-		const expected = { statusCode: 404, message: 'No event found with that ID' };
+		const expected = { statusCode: 404, message: 'Nie znaleziono wydarzenia o podanym ID.' };
 
 		expect(result).toMatchObject(expected);
 	});

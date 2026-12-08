@@ -7,13 +7,11 @@ describe('generatePDF', () => {
 			{
 				name: 'Koncert',
 				date: new Date('2026-12-01T20:00:00'),
-				sector: 'A',
-				block: 'blue',
-				seating: 12,
+				seating: { sector: 'A', block: 'blue', seat: 12 },
 				price: 90,
 				type: 'normal',
 			},
-			{ name: 'Koncert', date: null, sector: 'B', block: null, seating: null, price: 45, type: 'child' },
+			{ name: 'Koncert', seating: { sector: 'B', block: null, seat: null }, price: 45, type: 'child' },
 		]);
 
 		const result = {

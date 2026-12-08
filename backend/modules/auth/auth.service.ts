@@ -6,6 +6,7 @@ import { verifyFacebookToken } from '../../utils/facebookAuth.ts';
 import type { FacebookTokens, FacebookUserProfile } from '@beatriz/shared/auth';
 import type { UserDocument } from '../users/users.type.ts';
 import type { FacebookData, GoogleTokenPayload, SignupInput, SocialLoginResult } from './auth.type.ts';
+import { AppError } from '../../utils/appError.ts';
 
 const buildWelcomeMessage = (firstName: string): string =>
 	`Cześć ${firstName}!\n\nTwoje konto na Beatriz App jest już gotowe, a teraz przed Tobą otwierają się drzwi do koncertów, festiwali, spektakli i wielu innych wyjątkowych wydarzeń. Sprawdź, co już teraz jest w ofercie – może znajdziesz coś, co Cię zainspiruje!\n\nDo zobaczenia na widowni!\n\nZespół Beatriz App`;
@@ -16,10 +17,6 @@ const buildFacebookData = (profile: FacebookUserProfile): FacebookData => {
 	return { id: profile.id, picture: profile.picture.data.url, firstName, lastName };
 };
 
-/**
- * Zakłada konto. Pola przekazujemy jawnie (allowlista): rola jest ustawiana wyłącznie po stronie serwera,
- * więc nie można jej podać w żądaniu.
- */
 export const registerUser = async ({
 	username,
 	firstName,
@@ -39,26 +36,24 @@ export const sendWelcomeEmail = async (user: UserDocument): Promise<void> => {
 	});
 };
 
-/** Sprawdza e-mail i hasło; przy błędzie rzuca 400 (brak danych) albo 401 (złe dane). */
 export const authenticateUser = async (email: string, password?: string | null): Promise<UserDocument> => {
 	if (!email || !password) {
-		throw Object.assign(new Error('Please provide email and password!'), { statusCode: 400 });
+		throw new AppError('Podaj e-mail i hasło.', 400);
 	}
 
 	const user = (await UserModel.findOne({ email }).select('+password')) as UserDocument | null;
 	const isPasswordCorrect: boolean = user?.password ? await user.correctPassword(password, user.password) : false;
 
 	if (!user || !isPasswordCorrect) {
-		throw Object.assign(new Error('Incorrect email or password'), { statusCode: 401 });
+		throw new AppError('Nieprawidłowy e-mail lub hasło.', 401);
 	}
 
 	return user;
 };
 
-/** Zwraca użytkownika, do którego należy poprawny refresh token; w przeciwnym razie rzuca 401. */
 export const getUserFromRefreshToken = async (refreshToken: string | undefined): Promise<UserDocument> => {
 	if (!refreshToken) {
-		throw Object.assign(new Error('Refresh token is missing.'), { statusCode: 401 });
+		throw new AppError('Brak tokenu odświeżania.', 401);
 	}
 
 	let userId: string;
@@ -66,13 +61,13 @@ export const getUserFromRefreshToken = async (refreshToken: string | undefined):
 	try {
 		userId = verifyRefreshToken(refreshToken).id;
 	} catch {
-		throw Object.assign(new Error('Invalid or expired refresh token.'), { statusCode: 401 });
+		throw new AppError('Token odświeżania jest nieprawidłowy lub wygasł.', 401);
 	}
 
 	const user: UserDocument | null = await UserModel.findById(userId);
 
 	if (!user) {
-		throw Object.assign(new Error('User not found for refresh token.'), { statusCode: 401 });
+		throw new AppError('Nie znaleziono użytkownika dla tokenu odświeżania.', 401);
 	}
 
 	return user;
@@ -104,7 +99,7 @@ export const loginWithFacebook = async (
 	const isTokenValid: boolean = await verifyFacebookToken(tokens);
 
 	if (!isTokenValid) {
-		throw Object.assign(new Error('Token is not valid'), { statusCode: 401 });
+		throw new AppError('Token jest nieprawidłowy.', 401);
 	}
 
 	const facebookData: FacebookData = buildFacebookData(profile);
