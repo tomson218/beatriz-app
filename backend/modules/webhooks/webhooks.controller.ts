@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import type Stripe from 'stripe';
 import { fulfillCheckoutSession } from '../payments/payments.service.ts';
 import { stripe } from '../payments/payments.stripe.ts';
+import { AppError } from '../../utils/appError.ts';
 
 /** Odbiera zdarzenia Stripe: weryfikuje podpis (wymaga surowego body) i przekazuje opłacone sesje do realizacji. */
 export const listenWebhook = async (request: Request, response: Response, next: NextFunction): Promise<void> => {
@@ -21,7 +22,8 @@ export const listenWebhook = async (request: Request, response: Response, next: 
 		try {
 			await fulfillCheckoutSession(event.data.object);
 		} catch (error) {
-			const isEmailError: boolean = (error as { statusCode?: number }).statusCode === 500;
+			// Only a failed confirmation email is answered with an error, so that Stripe retries the event.
+			const isEmailError = error instanceof AppError && error.statusCode === 500;
 
 			if (isEmailError) {
 				next(error);

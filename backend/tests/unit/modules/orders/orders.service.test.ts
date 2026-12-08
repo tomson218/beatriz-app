@@ -12,7 +12,7 @@ import {
 import { mockQuery } from '../../../helpers/mockQuery.ts';
 import { catchAsyncError, catchError } from '../../../helpers/catchError.ts';
 import {
-	createOfflineOrder,
+	createPendingOfflineOrder,
 	expireOverdueOfflineOrders,
 	findAllOrders,
 	findOrdersOfUser,
@@ -132,7 +132,7 @@ describe('findOrdersOfUser', () => {
 	});
 });
 
-describe('createOfflineOrder', () => {
+describe('createPendingOfflineOrder', () => {
 	const items = [{ price: 90 }];
 
 	beforeEach(() => {
@@ -144,14 +144,14 @@ describe('createOfflineOrder', () => {
 	});
 
 	it('returns the created order', async () => {
-		const result = await createOfflineOrder({ _id: 'user-1' } as never, { products: [] });
+		const result = await createPendingOfflineOrder({ _id: 'user-1' } as never, { products: [] });
 		const expected = { _id: 'order-1' };
 
 		expect(result).toEqual(expected);
 	});
 
 	it('creates a pending offline order', async () => {
-		await createOfflineOrder({ _id: 'user-1' } as never, { products: [] });
+		await createPendingOfflineOrder({ _id: 'user-1' } as never, { products: [] });
 		const expected = {
 			totalAmount: 90,
 			date: NOW,
@@ -168,7 +168,7 @@ describe('createOfflineOrder', () => {
 	});
 
 	it('reserves seats with pending tickets linked to the order', async () => {
-		await createOfflineOrder({ _id: 'user-1' } as never, { products: [] });
+		await createPendingOfflineOrder({ _id: 'user-1' } as never, { products: [] });
 		const expectedTicketArgs = [items, 'user-1', { orderId: 'order-1', status: 'pending' }];
 		const expectedTickets = ['ticket'];
 
@@ -179,7 +179,7 @@ describe('createOfflineOrder', () => {
 	it('stores no discount code when none was used', async () => {
 		vi.mocked(prepareCheckout).mockResolvedValue({ items: [], discountCode: '' } as never);
 
-		await createOfflineOrder({ _id: 'user-1' } as never, { products: [] });
+		await createPendingOfflineOrder({ _id: 'user-1' } as never, { products: [] });
 		const expected = expect.objectContaining({ discountCode: undefined });
 
 		expect(Order.create).toHaveBeenCalledWith(expected);
@@ -188,7 +188,7 @@ describe('createOfflineOrder', () => {
 	it('does not create an order when checkout validation fails', async () => {
 		vi.mocked(prepareCheckout).mockRejectedValue(Object.assign(new Error('taken'), { statusCode: 409 }));
 
-		const result = await catchAsyncError(createOfflineOrder({ _id: 'user-1' } as never, { products: [] }));
+		const result = await catchAsyncError(createPendingOfflineOrder({ _id: 'user-1' } as never, { products: [] }));
 		const expected = { statusCode: 409, message: 'taken' };
 
 		expect(result).toMatchObject(expected);

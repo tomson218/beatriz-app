@@ -15,7 +15,7 @@ import {
 	buildOrderTickets,
 	buildTickets,
 	calcTotalAmount,
-	createCheckoutSession,
+	createStripeCheckoutSession,
 	fulfillCheckoutSession,
 	prepareCheckout,
 	sendOrderConfirmation,
@@ -235,27 +235,27 @@ describe('prepareCheckout', () => {
 	});
 });
 
-describe('createCheckoutSession', () => {
+describe('createStripeCheckoutSession', () => {
 	beforeEach(() => {
 		createStripeSession.mockResolvedValue({ url: 'https://stripe.test/session' } as never);
 	});
 
 	it('returns the Stripe session URL', async () => {
-		const result = await createCheckoutSession(user() as never, { products: [product()] });
+		const result = await createStripeCheckoutSession(user() as never, { products: [product()] });
 		const expected = 'https://stripe.test/session';
 
 		expect(result).toBe(expected);
 	});
 
 	it('stores the approved cart with server-side prices', async () => {
-		await createCheckoutSession(user() as never, { products: [product()] });
+		await createStripeCheckoutSession(user() as never, { products: [product()] });
 		const expected = { myCart: [item()] };
 
 		expect(User.findByIdAndUpdate).toHaveBeenCalledWith(USER_ID, expected);
 	});
 
 	it('creates the Stripe session with line items priced in grosze', async () => {
-		await createCheckoutSession(user() as never, { products: [product()] });
+		await createStripeCheckoutSession(user() as never, { products: [product()] });
 
 		const result = sessionParams();
 		const expected = {
@@ -285,7 +285,7 @@ describe('createCheckoutSession', () => {
 	it('passes the discount code in the session metadata', async () => {
 		vi.mocked(getUsableDiscountCode).mockResolvedValue({ value: 0.1 } as never);
 
-		await createCheckoutSession(user() as never, { products: [product()], discountCode: 'PROMO' });
+		await createStripeCheckoutSession(user() as never, { products: [product()], discountCode: 'PROMO' });
 		const result = sessionParams().metadata;
 		const expected = { userId: JSON.stringify(USER_ID), discountCode: '"PROMO"' };
 
@@ -295,7 +295,7 @@ describe('createCheckoutSession', () => {
 	it('does not create a Stripe session when checkout validation fails', async () => {
 		Ticket.exists.mockResolvedValue({ _id: 'taken' } as never);
 
-		const result = await catchAsyncError(createCheckoutSession(user() as never, { products: [product()] }));
+		const result = await catchAsyncError(createStripeCheckoutSession(user() as never, { products: [product()] }));
 		const expected = { statusCode: 409 };
 
 		expect(result).toMatchObject(expected);

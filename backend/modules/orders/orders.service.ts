@@ -1,3 +1,4 @@
+import type { Types } from 'mongoose';
 import OrderModel from './orders.model.ts';
 import TicketModel from '../tickets/tickets.model.ts';
 import UserModel from '../users/users.model.ts';
@@ -18,8 +19,11 @@ import { AppError } from '../../utils/appError.ts';
 
 const isOrderStatus = (value: unknown): value is OrderStatus => ORDER_STATUSES.includes(value as OrderStatus);
 
+/** Reads the optional `?status=` filter; an unknown status is a 400. */
 export const parseOrderStatus = (value: unknown): OrderStatus | undefined => {
-	if (value === undefined) return undefined;
+	if (value === undefined) {
+		return undefined;
+	}
 
 	if (!isOrderStatus(value)) {
 		throw new AppError(`Invalid order status: ${String(value)}`, 400);
@@ -36,12 +40,20 @@ export const parseOrderDecision = (value: unknown): UpdateOrderStatusRequest['st
 	return value;
 };
 
-export const findAllOrders = async (status?: OrderStatus): Promise<OrderDocument[]> => {
+/** Mongo filter for the admin's order list; no status means every order. */
+const getStatusFilter = (status?: OrderStatus) => {
+	if (!status) {
+		return {};
+	}
 	// Orders created before offline payments existed have no status, and all of them were paid online.
-	const paidFilter = { status: { $in: ['paid', null] } };
-	const filter = status === 'paid' ? paidFilter : status ? { status } : {};
+	if (status === 'paid') {
+		return { status: { $in: ['paid', null] } };
+	}
+	return { status };
+};
 
-	return OrderModel.find(filter)
+export const findAllOrders = async (status?: OrderStatus): Promise<OrderDocument[]> => {
+	return OrderModel.find(getStatusFilter(status))
 		.select('-__v')
 		.populate('user', 'username email')
 		.populate('tickets.event', 'name date')
@@ -54,7 +66,10 @@ export const findOrdersOfUser = async (userId: string): Promise<OrderDocument[]>
 };
 
 /** Creates an order waiting for payment. Seats are reserved by tickets with the `pending` status. */
-export const createOfflineOrder = async (user: UserDocument, body: CheckoutRequestBody): Promise<OrderDocument> => {
+export const createPendingOfflineOrder = async (
+	user: UserDocument,
+	body: CheckoutRequestBody,
+): Promise<OrderDocument> => {
 	const { items, discountCode }: PreparedCheckout = await prepareCheckout(user, body);
 
 	const order: OrderDocument = await OrderModel.create({
@@ -95,11 +110,15 @@ const toPdfTickets = (order: OrderDocument): PdfTicket[] => {
 const completeOfflinePayment = async (order: OrderDocument): Promise<void> => {
 	const user: UserDocument | null = await UserModel.findById(order.userId);
 
-	if (!user) return;
+	if (!user) {
+		return;
+	}
 
 	const appliedDiscount = user.appliedDiscountCodes.find(applied => applied.code === order.discountCode);
 
-	if (appliedDiscount) appliedDiscount.isUsed = true;
+	if (appliedDiscount) {
+		appliedDiscount.isUsed = true;
+	}
 
 	user.cart = [];
 	await user.save({ validateBeforeSave: false });
@@ -110,7 +129,20 @@ const completeOfflinePayment = async (order: OrderDocument): Promise<void> => {
 	);
 };
 
-/** Marks offline orders not paid in time as expired and frees their seats. */
+/** Marks one order as expired and frees its seats; false when the order is no longer pending. */
+const expireOrder = async (orderId: Types.ObjectId): Promise<boolean> => {
+	// The status condition prevents expiring an order the admin has just approved.
+	const expiredOrder = await OrderModel.findOneAndUpdate({ _id: orderId, status: 'pending' }, { status: 'expired' });
+
+	if (!expiredOrder) {
+		return false;
+	}
+
+	await TicketModel.deleteMany({ orderId });
+	return true;
+};
+
+/** Marks offline orders not paid in time as expired and frees their seats. Returns how many expired. */
 export const expireOverdueOfflineOrders = async (): Promise<number> => {
 	const overdueOrders = await OrderModel.find({
 		paymentMethod: 'offline',
@@ -118,22 +150,10 @@ export const expireOverdueOfflineOrders = async (): Promise<number> => {
 		date: { $lte: getOverdueOrderDate() },
 	}).select('_id');
 
-	const expiredFlags: boolean[] = await Promise.all(
-		overdueOrders.map(async ({ _id: orderId }): Promise<boolean> => {
-			// The status condition prevents expiring an order the admin has just approved.
-			const expiredOrder = await OrderModel.findOneAndUpdate(
-				{ _id: orderId, status: 'pending' },
-				{ status: 'expired' },
-			);
+	const results: boolean[] = await Promise.all(overdueOrders.map(order => expireOrder(order._id)));
+	const expiredCount = results.filter(isExpired => isExpired).length;
 
-			if (!expiredOrder) return false;
-
-			await TicketModel.deleteMany({ orderId });
-			return true;
-		}),
-	);
-
-	return expiredFlags.filter(Boolean).length;
+	return expiredCount;
 };
 
 /** Approves or rejects an offline payment. Rejecting frees the reserved seats. */
@@ -150,9 +170,10 @@ export const resolveOfflineOrder = async (
 	if (!order) {
 		const orderExists = await OrderModel.exists({ _id: orderId });
 
-		throw orderExists
-			? new AppError('This order is not waiting for an offline payment.', 409)
-			: new AppError('No order found with that ID', 404);
+		if (orderExists) {
+			throw new AppError('This order is not waiting for an offline payment.', 409);
+		}
+		throw new AppError('No order found with that ID', 404);
 	}
 
 	if (decision === 'rejected') {

@@ -33,22 +33,25 @@ const loadCheckoutEvents = async (eventIds: string[]): Promise<Map<string, Check
 	return new Map(events.map(event => [event._id.toString(), event as unknown as CheckoutEvent]));
 };
 
-/** Rejects the order when any seat is already sold or reserved for an offline payment. */
+/** True when the seat is already sold or reserved for an offline payment. */
+const isSeatTaken = async (ticket: RequestedTicket): Promise<boolean> => {
+	const existingTicket = await TicketModel.exists({
+		eventId: ticket.eventId,
+		'seating.sector': ticket.sector,
+		'seating.block': ticket.block,
+		'seating.seat': Number(ticket.seating),
+	});
+
+	return Boolean(existingTicket);
+};
+
+/** Rejects the order when any seat is already taken. */
 const assertSeatsAreFree = async (tickets: RequestedTicket[]): Promise<void> => {
 	const seatedTickets: RequestedTicket[] = tickets.filter(ticket => ticket.seating !== '');
 
-	const takenFlags = await Promise.all(
-		seatedTickets.map(({ eventId, sector, block, seating }) =>
-			TicketModel.exists({
-				eventId,
-				'seating.sector': sector,
-				'seating.block': block,
-				'seating.seat': Number(seating),
-			}),
-		),
-	);
-
-	const takenTicket: RequestedTicket | undefined = seatedTickets.find((_, index) => takenFlags[index]);
+	// Results come back in the same order as `seatedTickets`.
+	const takenResults: boolean[] = await Promise.all(seatedTickets.map(isSeatTaken));
+	const takenTicket = seatedTickets.find((ticket, index) => takenResults[index]);
 
 	if (takenTicket) {
 		throw new AppError(`Miejsce ${takenTicket.seating} w sektorze ${takenTicket.sector} jest już zajęte`, 409);
@@ -69,7 +72,7 @@ export const prepareCheckout = async (user: UserDocument, body: CheckoutRequestB
 	const discountCode: string = normalizeDiscountCode(body.discountCode);
 
 	if (discountCode) {
-		const subtotal: number = items.reduce((sum, item) => sum + item.price, 0);
+		const subtotal: number = calcTotalAmount(items);
 		const code: DiscountCodeDocument = await getUsableDiscountCode(discountCode, subtotal, user);
 
 		items = applyDiscount(items, code.value);
@@ -78,17 +81,18 @@ export const prepareCheckout = async (user: UserDocument, body: CheckoutRequestB
 	return { items, discountCode };
 };
 
+/** Sum of the item prices, rounded to grosze. */
 export const calcTotalAmount = (items: CheckoutItem[]): number => {
 	const total: number = items.reduce((sum, item) => sum + Number(item.price), 0);
 
 	return Math.round(total * 100) / 100;
 };
 
-const toSeating = ({ sector, block, seating }: CheckoutItem) => ({
-	sector,
-	block,
-	seat: seating !== '' ? Number(seating) : undefined,
-});
+/** Seat as stored in the database; a ticket without a seat has no `seat` number. */
+const toSeating = ({ sector, block, seating }: CheckoutItem) => {
+	const seat = seating === '' ? undefined : Number(seating);
+	return { sector, block, seat };
+};
 
 export const buildOrderTickets = (items: CheckoutItem[]) => {
 	return items.map(item => ({
@@ -118,6 +122,7 @@ export const buildTickets = (
 
 const toStripeLineItem = ({ name, date, images, price, seating, sector, block }: CheckoutItem) => {
 	const eventDate: Date = new Date(date);
+	const seatText = seating ? `miejsce: ${seating}` : '';
 
 	return {
 		price_data: {
@@ -125,7 +130,7 @@ const toStripeLineItem = ({ name, date, images, price, seating, sector, block }:
 			product_data: {
 				name: `${name} - ${formattedDate(eventDate)} ${formattedTime(eventDate)}`,
 				images: images.length > 0 ? images : undefined,
-				description: `sektor: ${sector} strefa: ${block} ${seating ? `miejsce: ${seating}` : ''}`,
+				description: `sektor: ${sector} strefa: ${block} ${seatText}`,
 			},
 			unit_amount: toStripeAmount(price),
 		},
@@ -138,7 +143,10 @@ const toStripeLineItem = ({ name, date, images, price, seating, sector, block }:
  * The approved cart is stored in `myCart`, which the client cannot change;
  * after payment, the webhook reads the tickets only from there.
  */
-export const createCheckoutSession = async (user: UserDocument, body: CheckoutRequestBody): Promise<string | null> => {
+export const createStripeCheckoutSession = async (
+	user: UserDocument,
+	body: CheckoutRequestBody,
+): Promise<string | null> => {
 	const { items, discountCode }: PreparedCheckout = await prepareCheckout(user, body);
 
 	await UserModel.findByIdAndUpdate(user._id, { myCart: items });

@@ -6,13 +6,16 @@ import { AppError } from '../../utils/appError.ts';
 
 const CAPACITY_PER_SECTOR: number = COUNT_BLOCKS * COUNT_SEAT;
 
+/** Number of tickets in each sector, e.g. `{ A: 12, B: 3 }`. */
 const countTicketsBySector = (tickets: TicketDocument[]): SectorCounts => {
-	return tickets.reduce<SectorCounts>((counts, ticket) => {
+	const counts: SectorCounts = {};
+
+	tickets.forEach(ticket => {
 		const sector = String(ticket.seating?.sector);
 		counts[sector] = (counts[sector] ?? 0) + 1;
+	});
 
-		return counts;
-	}, {});
+	return counts;
 };
 
 export const findAllTickets = async (): Promise<TicketDocument[]> => {
@@ -37,12 +40,14 @@ export const getFreeSectorsSummary = async (eventId: string): Promise<FreeSector
 	}
 
 	const occupiedBySector: SectorCounts = countTicketsBySector(tickets);
-	const freeEntries = event.sectors.map(sector => [
-		sector,
-		CAPACITY_PER_SECTOR - (occupiedBySector[String(sector)] ?? 0),
-	]);
+	const freeSectorsCount: SectorCounts = {};
 
-	return { ticketsCount: tickets.length, freeSectorsCount: Object.fromEntries(freeEntries) };
+	event.sectors.forEach(sector => {
+		const occupiedSeats = occupiedBySector[String(sector)] ?? 0;
+		freeSectorsCount[String(sector)] = CAPACITY_PER_SECTOR - occupiedSeats;
+	});
+
+	return { ticketsCount: tickets.length, freeSectorsCount };
 };
 
 /** Zwraca posortowane numery zajętych miejsc w danej strefie sektora (także tych czekających na wpłatę offline). */

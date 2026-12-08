@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { toOrderDto } from './orders.mapper.ts';
 import {
-	createOfflineOrder as createPendingOrder,
+	createPendingOfflineOrder,
 	findAllOrders,
 	findOrdersOfUser,
 	parseOrderDecision,
@@ -69,7 +69,7 @@ export const createOfflineOrder = async (
 	next: NextFunction,
 ): Promise<void> => {
 	try {
-		const order: OrderDocument = await createPendingOrder(req.user, req.body);
+		const order: OrderDocument = await createPendingOfflineOrder(req.user, req.body);
 		const orderDto: OrderDto = toOrderDto(order);
 
 		res.status(201).json({
