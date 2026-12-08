@@ -17,9 +17,9 @@ export const userSchema = new Schema(
 		},
 		email: {
 			type: String,
-			required: [true, 'Please provide your email'],
+			required: [true, 'Podaj e-mail.'],
 			lowercase: true,
-			validate: [validator.isEmail, 'Please provide a valid email'],
+			validate: [validator.isEmail, 'Podaj poprawny adres e-mail.'],
 		},
 		googleId: {
 			type: String,
@@ -51,7 +51,7 @@ export const userSchema = new Schema(
 				validator: function (item: string) {
 					return item === this.password;
 				},
-				message: 'Passwords are not the same1',
+				message: 'Hasła nie są takie same.',
 			},
 		},
 		active: {

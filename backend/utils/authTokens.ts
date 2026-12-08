@@ -4,7 +4,6 @@ import type { Request, Response } from 'express';
 const REFRESH_TOKEN_COOKIE_NAME = 'refreshToken';
 const REFRESH_TOKEN_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** Zawartość tokenów JWT wystawianych przez aplikację. */
 interface TokenPayload {
 	id: string;
 }
@@ -34,7 +33,6 @@ export const verifyAccessToken = (token: string): TokenPayload =>
 export const verifyRefreshToken = (token: string): TokenPayload =>
 	jwt.verify(token, getRefreshTokenSecret()) as TokenPayload;
 
-/** Zwraca token z nagłówka `Authorization: Bearer <token>` albo `undefined`, gdy nagłówka brak. */
 export const getBearerToken = (req: Request): string | undefined => {
 	const authorization: string | undefined = req.headers.authorization;
 
@@ -44,9 +42,7 @@ export const getBearerToken = (req: Request): string | undefined => {
 	return authorization.split(' ')[1];
 };
 
-/** Odczytuje refresh token z nagłówka `Cookie` (bez zależności od `cookie-parser`). */
 export const getRefreshTokenFromRequest = (req: Request): string | undefined => {
-	// Header looks like "theme=dark; refreshToken=abc.def"; the value itself may contain "=".
 	const cookies: string[] = (req.headers.cookie ?? '').split(';');
 	const prefix = `${REFRESH_TOKEN_COOKIE_NAME}=`;
 	const refreshTokenCookie = cookies.map(cookie => cookie.trim()).find(cookie => cookie.startsWith(prefix));

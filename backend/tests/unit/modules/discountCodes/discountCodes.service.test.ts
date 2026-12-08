@@ -108,27 +108,27 @@ describe('getUsableDiscountCode', () => {
 	});
 
 	it.each([
-		['the code does not exist', null, 99999, [], { statusCode: 404, message: 'Discount code not found.' }],
+		['the code does not exist', null, 99999, [], { statusCode: 404, message: 'Nie znaleziono kodu rabatowego.' }],
 		[
 			'the code has expired',
 			fakeCode({ expiration: pastDate() }),
 			100,
 			[],
-			{ statusCode: 400, message: 'Discount code has expired.' },
+			{ statusCode: 400, message: 'Kod rabatowy wygasł.' },
 		],
 		[
 			'the order total is below the usage condition',
 			fakeCode(),
 			99.99,
 			[],
-			{ statusCode: 400, message: 'Total amount does not meet the usage conditions.' },
+			{ statusCode: 400, message: 'Wartość zamówienia nie spełnia warunków użycia kodu.' },
 		],
 		[
 			'the user has already used the code',
 			fakeCode(),
 			100,
 			[{ code: 'PROMO20', isUsed: true }],
-			{ statusCode: 409, message: 'Discount code already applied.' },
+			{ statusCode: 409, message: 'Kod rabatowy został już użyty.' },
 		],
 	])('throws when %s', async (_label, code, orderTotal, applied, expected) => {
 		DiscountCode.findOne.mockResolvedValue(code as never);
@@ -175,7 +175,7 @@ describe('applyDiscountCodeForUser', () => {
 		User.findById.mockResolvedValue(null);
 
 		const result = await catchAsyncError(applyDiscountCodeForUser('user-1', 'PROMO20', 150));
-		const expected = { statusCode: 404, message: 'User not found.' };
+		const expected = { statusCode: 404, message: 'Nie znaleziono użytkownika.' };
 
 		expect(result).toMatchObject(expected);
 	});

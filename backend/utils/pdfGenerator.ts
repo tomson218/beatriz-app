@@ -3,7 +3,6 @@ import { formattedDate, formattedTime } from './formattingDate.ts';
 import { getNameBlock, getNameTypeTicket } from './formattings.ts';
 import type { PdfTicket } from '../modules/payments/payments.type.ts';
 
-/** Builds a PDF with one box per ticket and returns it as a buffer (for the email attachment). */
 export const generatePDF = async (ticketList: PdfTicket[]): Promise<Buffer> => {
 	const doc = new PDFDocument({ margin: 50 });
 	const buffers: Buffer[] = [];
@@ -34,11 +33,10 @@ export const generatePDF = async (ticketList: PdfTicket[]): Promise<Buffer> => {
 			doc.fontSize(12).font('Helvetica').fillColor('#000000');
 
 			doc.text(`Nazwa: ${ticket.name}`, 60, startY + 40);
-			doc.text(`Sektor: ${ticket.sector}`, 60, startY + 55);
-
-			doc.text(`Strefa: ${getNameBlock(ticket.block)}`, 60, startY + 70);
-
-			doc.text(`Miejsce: ${ticket.seating || '-'}`, 60, startY + 85);
+			const seating = ticket.seating;
+			doc.text(`Sektor: ${seating?.sector}`, 60, startY + 55);
+			doc.text(`Strefa: ${getNameBlock(seating?.block)}`, 60, startY + 70);
+			doc.text(`Miejsce: ${seating?.seat || '-'}`, 60, startY + 85);
 
 			doc.text(`Cena: ${ticket.price} PLN`, 300, startY + 40);
 			doc.text(`Typ: ${getNameTypeTicket(ticket.type)}`, 300, startY + 55);

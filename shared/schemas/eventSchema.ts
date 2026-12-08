@@ -6,27 +6,27 @@ export const eventSchema = new Schema(
 	{
 		name: {
 			type: String,
-			required: [true, 'Please tell us your name of event'],
+			required: [true, 'Podaj nazwę wydarzenia.'],
 		},
 		date: {
 			type: Date,
-			required: [true, 'Please tell us your date of event'],
+			required: [true, 'Podaj datę wydarzenia.'],
 		},
 		star: {
 			type: [String],
-			required: [true, 'Please tell us your stars of event'],
+			required: [true, 'Podaj gwiazdy wydarzenia.'],
 		},
 		description: {
 			type: String,
-			required: [true, 'Please tell us your description of event'],
+			required: [true, 'Podaj opis wydarzenia.'],
 		},
 		seatRequired: {
 			type: Boolean,
-			required: [true, 'Please tell us your seatRequired of event'],
+			required: [true, 'Określ, czy wydarzenie wymaga miejsc siedzących.'],
 		},
 		sectors: {
 			type: [sectorSchema],
-			required: [true, 'Please tell us your sectors of event'],
+			required: [true, 'Podaj sektory wydarzenia.'],
 		},
 		image: {
 			type: String,
@@ -35,7 +35,7 @@ export const eventSchema = new Schema(
 		prices: pricesSchema,
 		type: {
 			type: String,
-			required: [true, 'Please tell us your type of event'],
+			required: [true, 'Podaj typ wydarzenia.'],
 			default: 'concert',
 			enum: EVENT_TYPES,
 		},

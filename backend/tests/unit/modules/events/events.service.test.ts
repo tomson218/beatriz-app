@@ -32,7 +32,7 @@ const fakeEvent = (daysAhead: number) => ({
 	prices: { normal: 100, VIP: 300, child: 50 },
 });
 
-const notFound = { statusCode: 404, message: 'No event found with that ID' };
+const notFound = { statusCode: 404, message: 'Nie znaleziono wydarzenia o podanym ID.' };
 
 beforeEach(() => {
 	vi.useFakeTimers();

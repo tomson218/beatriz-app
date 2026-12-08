@@ -5,41 +5,26 @@ import { SECTORS } from '@beatriz/shared/enums/sectors';
 import { BLOCK_TYPES } from '@beatriz/shared/enums/blockTypes';
 import { TICKET_TYPES } from '@beatriz/shared/enums/ticketTypes';
 import { COUNT_SEAT } from '@beatriz/shared/constants/hallCapacity';
-import type { BlockType, SectorName, TicketType } from '@beatriz/shared/tickets';
-
-/**
- * Cena biletu NIGDY nie pochodzi od klienta. Z żądania bierzemy wyłącznie to, CO klient chce kupić
- * (wydarzenie, typ biletu, sektor, strefa, miejsce), a cenę wyliczamy z danych wydarzenia w bazie.
- */
+import type { SectorName, TicketType, BlockType } from '@beatriz/shared/tickets';
+import type { Event } from '@beatriz/shared/events';
+import type { CartTicket } from '@beatriz/shared/orders';
 
 const MAX_TICKETS_PER_ORDER = 20;
 const OBJECT_ID_REGEX = /^[a-f\d]{24}$/i;
 const SEAT_REGEX = /^\d+$/;
 const IMAGE_URL_REGEX = /^https?:\/\//;
 
-export interface RequestedTicket {
-	eventId: string;
-	type: TicketType;
+export type RequestedTicket = Pick<CartTicket, 'eventId' | 'type' | 'block'> & {
 	sector: SectorName;
-	block: BlockType;
-	/** Pusty string oznacza bilet bez numerowanego miejsca. */
 	seating: string;
 	images: string[];
-}
+};
 
-export interface CheckoutEvent {
-	name: string;
-	date: Date;
+export type CheckoutEvent = Pick<Event, 'name' | 'date' | 'sectors' | 'seatRequired'> & {
 	prices: Record<string, number>;
-	sectors: string[];
-	seatRequired: boolean;
-}
+};
 
-export interface CheckoutItem extends RequestedTicket {
-	name: string;
-	date: Date;
-	price: number;
-}
+export type CheckoutItem = RequestedTicket & Pick<CheckoutEvent, 'name' | 'date'> & Pick<CartTicket, 'price'>;
 
 const isTicketType = (value: unknown): value is TicketType => {
 	return TICKET_TYPES.includes(value as TicketType);
@@ -57,7 +42,6 @@ const isEmptySeating = (seating: unknown): boolean => {
 	return seating === undefined || seating === null || seating === '';
 };
 
-/** Numer miejsca jako string (`'12'`) albo `''` dla biletu bez miejsca. */
 const parseSeating = (seating: unknown, position: string): string => {
 	if (isEmptySeating(seating)) {
 		return '';
@@ -73,7 +57,6 @@ const parseSeating = (seating: unknown, position: string): string => {
 	return seatText;
 };
 
-/** Obrazki służą tylko do wyświetlenia w Stripe, nie mają wpływu na cenę. Bierzemy co najwyżej jeden adres URL. */
 const parseImages = (images: unknown): string[] => {
 	if (!Array.isArray(images)) {
 		return [];
@@ -113,12 +96,10 @@ const parseRequestedTicket = (rawProduct: unknown, position: string): RequestedT
 	};
 };
 
-/** Klucz miejsca w hali, np. `'<eventId>|A|blue|12'`. */
 const getSeatKey = (ticket: RequestedTicket): string => {
 	return `${ticket.eventId}|${ticket.sector}|${ticket.block}|${Number(ticket.seating)}`;
 };
 
-/** Sprawdza dane biletów z koszyka klienta (bez cen) i odrzuca to samo miejsce wybrane dwa razy. */
 export const parseRequestedTickets = (products: unknown): RequestedTicket[] => {
 	if (!Array.isArray(products) || products.length === 0 || products.length > MAX_TICKETS_PER_ORDER) {
 		throw new AppError(`Zamówienie musi zawierać od 1 do ${MAX_TICKETS_PER_ORDER} biletów`, 400);
@@ -165,7 +146,6 @@ const priceTicket = (ticket: RequestedTicket, event: CheckoutEvent | undefined, 
 	return { ...ticket, name: event.name, date: event.date, price };
 };
 
-/** Dolicza do biletów ceny z bazy (z rabatem lub dopłatą zależną od daty wydarzenia). */
 export const priceTickets = (tickets: RequestedTicket[], events: Map<string, CheckoutEvent>): CheckoutItem[] => {
 	return tickets.map((ticket, index) => {
 		const position = `Bilet ${index + 1}`;
@@ -175,7 +155,6 @@ export const priceTickets = (tickets: RequestedTicket[], events: Map<string, Che
 	});
 };
 
-/** @param value Wartość rabatu z kodu: ułamek od 0 do 1 (np. 0.2 = -20%). Ceny zaokrąglamy do groszy. */
 export const applyDiscount = (items: CheckoutItem[], value: number): CheckoutItem[] => {
 	return items.map(item => {
 		const discountedPrice = Math.round(item.price * (1 - value) * 100) / 100;
@@ -183,5 +162,4 @@ export const applyDiscount = (items: CheckoutItem[], value: number): CheckoutIte
 	});
 };
 
-/** Stripe liczy w groszach i wymaga liczb całkowitych. */
 export const toStripeAmount = (price: number): number => Math.round(price * 100);

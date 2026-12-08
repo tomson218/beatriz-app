@@ -17,23 +17,23 @@ describe('toHttpError', () => {
 	it.each([
 		[
 			'an app error with statusCode',
-			httpError('No event found with that ID', 404),
-			{ statusCode: 404, message: 'No event found with that ID' },
+			httpError('Nie znaleziono wydarzenia o podanym ID.', 404),
+			{ statusCode: 404, message: 'Nie znaleziono wydarzenia o podanym ID.' },
 		],
 		[
 			'invalid JSON in the body',
 			Object.assign(new SyntaxError('Unexpected token'), { type: 'entity.parse.failed' }),
-			{ statusCode: 400, message: 'The request body is not valid JSON.' },
+			{ statusCode: 400, message: 'Treść żądania nie jest poprawnym JSON-em.' },
 		],
 		[
 			'a body that is too large',
 			Object.assign(new Error('too large'), { type: 'entity.too.large' }),
-			{ statusCode: 413, message: 'The request body is too large.' },
+			{ statusCode: 413, message: 'Treść żądania jest za duża.' },
 		],
 		[
 			'a Mongoose CastError',
 			namedError('CastError', { path: '_id', value: 'abc' }),
-			{ statusCode: 400, message: 'Invalid _id: abc' },
+			{ statusCode: 400, message: 'Nieprawidłowa wartość pola _id: abc' },
 		],
 		[
 			'a Mongoose ValidationError',
@@ -48,28 +48,28 @@ describe('toHttpError', () => {
 		[
 			'a duplicate key',
 			Object.assign(new Error('E11000'), { code: 11000, keyValue: { email: 'jan@example.com' } }),
-			{ statusCode: 409, message: 'email is already in use.' },
+			{ statusCode: 409, message: 'Wartość pola email jest już zajęta.' },
 		],
 		[
 			'an expired JWT',
 			namedError('TokenExpiredError'),
-			{ statusCode: 401, message: 'Your token has expired. Please log in again.' },
+			{ statusCode: 401, message: 'Token wygasł. Zaloguj się ponownie.' },
 		],
 		[
 			'an invalid JWT',
 			namedError('JsonWebTokenError'),
-			{ statusCode: 401, message: 'Invalid token. Please log in again.' },
+			{ statusCode: 401, message: 'Nieprawidłowy token. Zaloguj się ponownie.' },
 		],
 		['a Multer error', namedError('MulterError'), { statusCode: 400, message: 'MulterError message' }],
 		[
 			'an unknown error',
 			new Error('db exploded'),
-			{ statusCode: 500, message: 'Something went wrong. Please try again later.' },
+			{ statusCode: 500, message: 'Coś poszło nie tak. Spróbuj ponownie później.' },
 		],
 		[
 			'a thrown non-error value',
 			'boom',
-			{ statusCode: 500, message: 'Something went wrong. Please try again later.' },
+			{ statusCode: 500, message: 'Coś poszło nie tak. Spróbuj ponownie później.' },
 		],
 	])('maps %s', (_label, error, expected) => {
 		const result = toHttpError(error);
@@ -95,10 +95,10 @@ describe('errorHandler', () => {
 	};
 
 	it('answers client errors with status "fail" and the error message', () => {
-		const { res } = handle(httpError('Discount code has expired.', 400));
+		const { res } = handle(httpError('Kod rabatowy wygasł.', 400));
 
 		const result = { status: res.status.mock.calls[0][0], body: res.json.mock.calls[0][0] };
-		const expected = { status: 400, body: { status: 'fail', message: 'Discount code has expired.' } };
+		const expected = { status: 400, body: { status: 'fail', message: 'Kod rabatowy wygasł.' } };
 
 		expect(result).toEqual(expected);
 		expect(console.error).not.toHaveBeenCalled();
@@ -112,7 +112,7 @@ describe('errorHandler', () => {
 		const result = { status: res.status.mock.calls[0][0], body: res.json.mock.calls[0][0] };
 		const expected = {
 			status: 500,
-			body: { status: 'error', message: 'Something went wrong. Please try again later.' },
+			body: { status: 'error', message: 'Coś poszło nie tak. Spróbuj ponownie później.' },
 		};
 
 		expect(result).toEqual(expected);
@@ -147,7 +147,7 @@ describe('notFoundHandler', () => {
 
 		notFoundHandler({ method: 'GET', originalUrl: '/api/v2/nope' } as Request, {} as Response, next);
 		const result = { statusCode: next.mock.calls[0][0].statusCode, message: next.mock.calls[0][0].message };
-		const expected = { statusCode: 404, message: "Can't find GET /api/v2/nope on this server." };
+		const expected = { statusCode: 404, message: 'Nie znaleziono GET /api/v2/nope na tym serwerze.' };
 
 		expect(result).toEqual(expected);
 	});

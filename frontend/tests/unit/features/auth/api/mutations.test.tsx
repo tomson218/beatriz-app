@@ -53,7 +53,7 @@ describe('auth API mutations', () => {
 
 		it('stores nothing and stays on the page when the credentials are wrong', async () => {
 			mockEndpoint('post', '/auth/login', {
-				body: { status: 'fail', message: 'Incorrect email or password' },
+				body: { status: 'fail', message: 'Nieprawidłowy e-mail lub hasło.' },
 				status: 401,
 			});
 			const { result: hook } = renderQueryHook(() => useLoginUserMutation());

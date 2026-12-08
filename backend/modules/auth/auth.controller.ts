@@ -17,7 +17,6 @@ import {
 import type { AuthUserRequest, FacebookLoginRequest, GoogleLoginRequest, LoginRequest } from '@beatriz/shared/auth';
 import type { UserDocument } from '../users/users.type.ts';
 
-/** Logs the user in: sets the refresh-token cookie and sends the access token with the user. */
 const sendAuthResponse = (res: Response, user: UserDocument, statusCode: number): void => {
 	const userDto = toUserDto(user);
 	const { accessToken, refreshToken } = createAuthTokens(userDto._id);
@@ -45,7 +44,6 @@ export const signup = async (
 		const user = await registerUser(req.body);
 		sendAuthResponse(res, user, 201);
 
-		// Odpowiedź 201 już poszła, więc błąd wysyłki powitalnego maila możemy tylko zalogować.
 		await sendWelcomeEmail(user).catch((error: unknown) =>
 			console.error('Welcome email could not be sent:', error),
 		);

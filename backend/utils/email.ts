@@ -3,13 +3,11 @@ import nodemailer, { type SendMailOptions } from 'nodemailer';
 interface EmailOptions {
 	email: string;
 	subject: string;
-	/** Plain-text body. */
 	message?: string;
 	html?: string;
 	attachments?: SendMailOptions['attachments'];
 }
 
-/** Sends an email from the app's Gmail account. */
 export const sendEmail = async ({ email, subject, message, html, attachments }: EmailOptions): Promise<void> => {
 	const transporter = nodemailer.createTransport({
 		service: 'gmail',

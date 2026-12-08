@@ -223,13 +223,13 @@ describe('prepareCheckout', () => {
 
 	it('propagates errors from an unusable discount code', async () => {
 		vi.mocked(getUsableDiscountCode).mockRejectedValue(
-			Object.assign(new Error('Discount code has expired.'), { statusCode: 400 }),
+			Object.assign(new Error('Kod rabatowy wygasł.'), { statusCode: 400 }),
 		);
 
 		const result = await catchAsyncError(
 			prepareCheckout(user() as never, { products: [product()], discountCode: 'OLD' }),
 		);
-		const expected = { statusCode: 400, message: 'Discount code has expired.' };
+		const expected = { statusCode: 400, message: 'Kod rabatowy wygasł.' };
 
 		expect(result).toMatchObject(expected);
 	});
@@ -406,7 +406,7 @@ describe('fulfillCheckoutSession', () => {
 		vi.mocked(sendEmail).mockRejectedValue(new Error('SMTP down'));
 
 		const result = await catchAsyncError(fulfillCheckoutSession(session()));
-		const expected = { statusCode: 500, message: 'Problem with sending an email.' };
+		const expected = { statusCode: 500, message: 'Nie udało się wysłać e-maila.' };
 
 		expect(result).toMatchObject(expected);
 		expect(Order.create).toHaveBeenCalled();

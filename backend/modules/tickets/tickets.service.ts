@@ -6,7 +6,6 @@ import { AppError } from '../../utils/appError.ts';
 
 const CAPACITY_PER_SECTOR: number = COUNT_BLOCKS * COUNT_SEAT;
 
-/** Number of tickets in each sector, e.g. `{ A: 12, B: 3 }`. */
 const countTicketsBySector = (tickets: TicketDocument[]): SectorCounts => {
 	const counts: SectorCounts = {};
 
@@ -22,7 +21,6 @@ export const findAllTickets = async (): Promise<TicketDocument[]> => {
 	return TicketModel.find();
 };
 
-/** Bilety czekające na wpłatę offline nie są jeszcze ważne, więc użytkownik ich nie widzi. */
 export const findTicketsOfUser = async (userId: string): Promise<TicketDocument[]> => {
 	return TicketModel.find({ userId, status: { $ne: 'pending' } })
 		.sort({ date: 1 })
@@ -30,13 +28,12 @@ export const findTicketsOfUser = async (userId: string): Promise<TicketDocument[
 		.exec();
 };
 
-/** Liczy wolne miejsca w każdym sektorze wydarzenia (pojemność sektora minus sprzedane i zarezerwowane bilety). */
 export const getFreeSectorsSummary = async (eventId: string): Promise<FreeSectorsSummary> => {
 	const tickets: TicketDocument[] = await TicketModel.find({ eventId }).select('-__v').exec();
 	const event = await EventModel.findOne({ _id: eventId }).select('sectors -_id').exec();
 
 	if (!event) {
-		throw new AppError('No event found with that ID', 404);
+		throw new AppError('Nie znaleziono wydarzenia o podanym ID.', 404);
 	}
 
 	const occupiedBySector: SectorCounts = countTicketsBySector(tickets);
@@ -50,7 +47,6 @@ export const getFreeSectorsSummary = async (eventId: string): Promise<FreeSector
 	return { ticketsCount: tickets.length, freeSectorsCount };
 };
 
-/** Zwraca posortowane numery zajętych miejsc w danej strefie sektora (także tych czekających na wpłatę offline). */
 export const findOccupiedSeats = async (eventId: string, sector: string, block: string): Promise<number[]> => {
 	const tickets: TicketDocument[] = await TicketModel.find({
 		eventId,

@@ -6,6 +6,19 @@ import type { UserDocument } from '../users/users.type.ts';
 import type { DiscountCodeDocument } from './discountCodes.type.ts';
 import { AppError } from '../../utils/appError.ts';
 
+const isDiscountCodeExpired = (discountCode: DiscountCodeDocument): boolean => {
+	const expirationTime = new Date(discountCode.expiration).getTime();
+	return Date.now() > expirationTime;
+};
+
+const meetsUsageConditions = (discountCode: DiscountCodeDocument, orderTotal: number): boolean => {
+	return orderTotal >= discountCode.usageConditions;
+};
+
+const isDiscountCodeUsedByUser = (user: UserDocument, code: string): boolean => {
+	return user.appliedDiscountCodes.some(applied => applied.code === code && applied.isUsed === true);
+};
+
 export const findAllDiscountCodes = async (): Promise<DiscountCodeDocument[]> => {
 	return DiscountCodeModel.find().select('-__v');
 };
@@ -24,10 +37,6 @@ export const createDiscountCode = async (input: DiscountCodeRequest): Promise<Di
 	});
 };
 
-/**
- * Zwraca kod rabatowy, jeśli można go użyć dla zamówienia o danej wartości.
- * W przeciwnym razie rzuca błąd z powodem: brak kodu (404), kod wygasł lub zbyt niska wartość zamówienia (400), kod już użyty (409).
- */
 export const getUsableDiscountCode = async (
 	code: string,
 	orderTotal: number,
@@ -36,29 +45,24 @@ export const getUsableDiscountCode = async (
 	const discountCode: DiscountCodeDocument | null = await DiscountCodeModel.findOne({ code });
 
 	if (!discountCode) {
-		throw new AppError('Discount code not found.', 404);
+		throw new AppError('Nie znaleziono kodu rabatowego.', 404);
 	}
 
-	if (Date.now() > new Date(discountCode.expiration).getTime()) {
-		throw new AppError('Discount code has expired.', 400);
+	if (isDiscountCodeExpired(discountCode)) {
+		throw new AppError('Kod rabatowy wygasł.', 400);
 	}
 
-	if (orderTotal < discountCode.usageConditions) {
-		throw new AppError('Total amount does not meet the usage conditions.', 400);
+	if (!meetsUsageConditions(discountCode, orderTotal)) {
+		throw new AppError('Wartość zamówienia nie spełnia warunków użycia kodu.', 400);
 	}
 
-	const isAlreadyUsed: boolean = user.appliedDiscountCodes.some(
-		applied => applied.code === code && applied.isUsed === true,
-	);
-
-	if (isAlreadyUsed) {
-		throw new AppError('Discount code already applied.', 409);
+	if (isDiscountCodeUsedByUser(user, code)) {
+		throw new AppError('Kod rabatowy został już użyty.', 409);
 	}
 
 	return discountCode;
 };
 
-/** Zapisuje kod jako zastosowany przez użytkownika i zwraca wartość rabatu (ułamek od 0 do 1). */
 export const applyDiscountCodeForUser = async (
 	userId: string,
 	enteredCode: string,
@@ -69,7 +73,7 @@ export const applyDiscountCodeForUser = async (
 	const user: UserDocument | null = await UserModel.findById(userId);
 
 	if (!user) {
-		throw new AppError('User not found.', 404);
+		throw new AppError('Nie znaleziono użytkownika.', 404);
 	}
 
 	const discountCode: DiscountCodeDocument = await getUsableDiscountCode(enteredCode, orderTotal, user);

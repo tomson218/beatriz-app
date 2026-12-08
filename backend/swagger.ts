@@ -2,12 +2,6 @@ import swaggerJSDoc from 'swagger-jsdoc';
 import swaggerUi from 'swagger-ui-express';
 import type { Express } from 'express';
 
-/*
- * OpenAPI documentation served by Swagger UI at /api-docs.
- * Every endpoint that reads a request body has a `requestBody` with a ready-to-send example,
- * so it can be tested straight from the browser with "Try it out".
- */
-
 const EXAMPLE_EVENT_ID = '6712bb5ae030df46e2e18e66';
 const EXAMPLE_USER_ID = '6712bb5ae030df46e2e18e67';
 const EXAMPLE_ORDER_ID = '6712bb5ae030df46e2e18e68';
@@ -75,7 +69,7 @@ const swaggerOptions = {
 					type: 'object',
 					properties: {
 						status: { type: 'string', example: 'fail' },
-						message: { type: 'string', example: 'Access requires a login. Please log in.' },
+						message: { type: 'string', example: 'Dostęp wymaga zalogowania. Zaloguj się.' },
 					},
 				},
 				SuccessResponse: {
@@ -197,7 +191,7 @@ const swaggerOptions = {
 							content: { 'application/json': { schema: ref('AuthResponse') } },
 						},
 						400: { description: 'Email or password missing' },
-						401: { description: 'Incorrect email or password' },
+						401: { description: 'Nieprawidłowy e-mail lub hasło.' },
 					},
 				},
 			},
@@ -285,12 +279,6 @@ const swaggerOptions = {
 					...secured,
 					requestBody: jsonBody(ref('ProfileUpdate'), { firstName: 'Jan', lastName: 'Kowalski' }),
 					responses: responses({ 200: 'Profile updated', ...UNAUTHORIZED }),
-				},
-				delete: {
-					tags: ['Users'],
-					summary: 'Deactivate the current user account',
-					...secured,
-					responses: responses({ 204: 'Account deactivated', ...UNAUTHORIZED }),
 				},
 			},
 			'/api/v2/users/me/cart': {
@@ -386,13 +374,6 @@ const swaggerOptions = {
 						{ role: 'worker' },
 					),
 					responses: responses({ 200: 'User updated', 404: 'User not found', ...UNAUTHORIZED, ...FORBIDDEN }),
-				},
-				delete: {
-					tags: ['Users'],
-					summary: 'Delete a user by ID (admin)',
-					...secured,
-					parameters: [pathParam('id', EXAMPLE_USER_ID)],
-					responses: responses({ 204: 'User deleted', 404: 'User not found', ...UNAUTHORIZED, ...FORBIDDEN }),
 				},
 			},
 			'/api/v2/users/{id}/orders': {

@@ -14,7 +14,7 @@ describe('error responses (JSON instead of HTML)', () => {
 		const expected = {
 			status: 404,
 			type: 'application/json',
-			body: { status: 'fail', message: "Can't find GET /api/v2/does-not-exist on this server." },
+			body: { status: 'fail', message: 'Nie znaleziono GET /api/v2/does-not-exist na tym serwerze.' },
 		};
 
 		expect(result).toEqual(expected);
@@ -27,7 +27,10 @@ describe('error responses (JSON instead of HTML)', () => {
 			.send('{"email": ');
 
 		const result = { status: response.status, body: response.body };
-		const expected = { status: 400, body: { status: 'fail', message: 'The request body is not valid JSON.' } };
+		const expected = {
+			status: 400,
+			body: { status: 'fail', message: 'Treść żądania nie jest poprawnym JSON-em.' },
+		};
 
 		expect(result).toEqual(expected);
 	});
@@ -36,7 +39,7 @@ describe('error responses (JSON instead of HTML)', () => {
 		const response = await request(app).post('/api/v2/auth/login').send({ email: 'jan@example.com' });
 
 		const result = { status: response.status, body: response.body };
-		const expected = { status: 400, body: { status: 'fail', message: 'Please provide email and password!' } };
+		const expected = { status: 400, body: { status: 'fail', message: 'Podaj e-mail i hasło.' } };
 
 		expect(result).toEqual(expected);
 	});
@@ -45,7 +48,7 @@ describe('error responses (JSON instead of HTML)', () => {
 		const response = await request(app).get('/api/v2/events');
 
 		const result = { status: response.status, body: response.body };
-		const expected = { status: 401, body: { status: 'fail', message: 'Access requires a login. Please log in.' } };
+		const expected = { status: 401, body: { status: 'fail', message: 'Dostęp wymaga zalogowania. Zaloguj się.' } };
 
 		expect(result).toEqual(expected);
 	});
@@ -54,7 +57,10 @@ describe('error responses (JSON instead of HTML)', () => {
 		const response = await request(app).get('/api/v2/events').set('Origin', 'https://evil.example.com');
 
 		const result = { status: response.status, body: response.body };
-		const expected = { status: 403, body: { status: 'fail', message: 'Not allowed by CORS' } };
+		const expected = {
+			status: 403,
+			body: { status: 'fail', message: 'Żądania z tej domeny są niedozwolone (CORS).' },
+		};
 
 		expect(result).toEqual(expected);
 	});

@@ -39,14 +39,14 @@ describe('listenWebhook', () => {
 
 		await listenWebhook(request, response, next);
 		const result = [res.status.mock.calls[0], res.send.mock.calls[0]];
-		const expected = [[400], ['Webhook Error: bad signature']];
+		const expected = [[400], ['Błąd webhooka: bad signature']];
 
 		expect(result).toEqual(expected);
 	});
 
 	it('passes a failed confirmation email to next, so Stripe retries the event', async () => {
 		constructEvent.mockReturnValue(completedEvent as never);
-		const emailError = new AppError('Problem with sending an email.', 500);
+		const emailError = new AppError('Nie udało się wysłać e-maila.', 500);
 		fulfill.mockRejectedValue(emailError);
 		const { res, response } = mockResponse();
 		const next = vi.fn();

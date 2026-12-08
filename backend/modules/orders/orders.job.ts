@@ -10,7 +10,6 @@ const runExpiryCheck = async (): Promise<void> => {
 	}
 };
 
-/** Sprawdza zaległe wpłaty offline przy starcie serwera, a potem co minutę. */
 export const startOfflineOrderExpiryJob = (): void => {
 	void runExpiryCheck();
 	setInterval(runExpiryCheck, CHECK_INTERVAL_MS);

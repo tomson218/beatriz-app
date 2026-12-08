@@ -62,7 +62,7 @@ describe('Login page', () => {
 	it('shows an error and stores nothing when the credentials are wrong', async () => {
 		server.use(
 			http.post(apiUrl('/auth/login'), () =>
-				HttpResponse.json({ status: 'fail', message: 'Incorrect email or password' }, { status: 401 }),
+				HttpResponse.json({ status: 'fail', message: 'Nieprawidłowy e-mail lub hasło.' }, { status: 401 }),
 			),
 		);
 		const { user } = renderWithProviders(<Login />);

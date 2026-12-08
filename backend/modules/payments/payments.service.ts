@@ -33,7 +33,6 @@ const loadCheckoutEvents = async (eventIds: string[]): Promise<Map<string, Check
 	return new Map(events.map(event => [event._id.toString(), event as unknown as CheckoutEvent]));
 };
 
-/** True when the seat is already sold or reserved for an offline payment. */
 const isSeatTaken = async (ticket: RequestedTicket): Promise<boolean> => {
 	const existingTicket = await TicketModel.exists({
 		eventId: ticket.eventId,
@@ -45,11 +44,9 @@ const isSeatTaken = async (ticket: RequestedTicket): Promise<boolean> => {
 	return Boolean(existingTicket);
 };
 
-/** Rejects the order when any seat is already taken. */
 const assertSeatsAreFree = async (tickets: RequestedTicket[]): Promise<void> => {
 	const seatedTickets: RequestedTicket[] = tickets.filter(ticket => ticket.seating !== '');
 
-	// Results come back in the same order as `seatedTickets`.
 	const takenResults: boolean[] = await Promise.all(seatedTickets.map(isSeatTaken));
 	const takenTicket = seatedTickets.find((ticket, index) => takenResults[index]);
 
@@ -58,7 +55,6 @@ const assertSeatsAreFree = async (tickets: RequestedTicket[]): Promise<void> => 
 	}
 };
 
-/** Validates the request and calculates prices on the server. Shared by online and offline payments. */
 export const prepareCheckout = async (user: UserDocument, body: CheckoutRequestBody): Promise<PreparedCheckout> => {
 	const requestedTickets: RequestedTicket[] = parseRequestedTickets(body.products);
 
@@ -81,17 +77,19 @@ export const prepareCheckout = async (user: UserDocument, body: CheckoutRequestB
 	return { items, discountCode };
 };
 
-/** Sum of the item prices, rounded to grosze. */
 export const calcTotalAmount = (items: CheckoutItem[]): number => {
 	const total: number = items.reduce((sum, item) => sum + Number(item.price), 0);
 
 	return Math.round(total * 100) / 100;
 };
 
-/** Seat as stored in the database; a ticket without a seat has no `seat` number. */
 const toSeating = ({ sector, block, seating }: CheckoutItem) => {
 	const seat = seating === '' ? undefined : Number(seating);
 	return { sector, block, seat };
+};
+
+const toPdfTicket = (item: CheckoutItem): PdfTicket => {
+	return { name: item.name, date: item.date, seating: toSeating(item), price: item.price, type: item.type };
 };
 
 export const buildOrderTickets = (items: CheckoutItem[]) => {
@@ -138,11 +136,6 @@ const toStripeLineItem = ({ name, date, images, price, seating, sector, block }:
 	};
 };
 
-/**
- * Creates a Stripe checkout session and returns its URL.
- * The approved cart is stored in `myCart`, which the client cannot change;
- * after payment, the webhook reads the tickets only from there.
- */
 export const createStripeCheckoutSession = async (
 	user: UserDocument,
 	body: CheckoutRequestBody,
@@ -184,11 +177,6 @@ export const sendOrderConfirmation = async (
 	});
 };
 
-/**
- * Fulfills a paid order: saves the order and tickets, emails a confirmation with a PDF and clears the cart.
- * Does nothing when there is no approved cart (e.g. a repeated event).
- * An email failure throws an error with `statusCode` 500.
- */
 export const fulfillCheckoutSession = async (session: Stripe.Checkout.Session): Promise<void> => {
 	const metadata = session.metadata as Record<string, string>;
 	const user = (await UserModel.findById(JSON.parse(metadata.userId)).select('+myCart')) as UserDocument | null;
@@ -228,9 +216,9 @@ export const fulfillCheckoutSession = async (session: Stripe.Checkout.Session): 
 	await TicketModel.insertMany(buildTickets(cart, user._id));
 
 	try {
-		await sendOrderConfirmation(user.email, totalAmount, currency, cart);
+		await sendOrderConfirmation(user.email, totalAmount, currency, cart.map(toPdfTicket));
 	} catch {
-		throw new AppError('Problem with sending an email.', 500);
+		throw new AppError('Nie udało się wysłać e-maila.', 500);
 	}
 
 	await UserModel.findByIdAndUpdate(user._id, { cart: [], myCart: [] });

@@ -2,7 +2,6 @@ import type { OrderDto, OrderTicket } from '@beatriz/shared/orders';
 import { getOfflinePaymentDeadline } from '../../utils/offlinePayment.ts';
 import type { OrderDocument } from './orders.type.ts';
 
-/** Pola wirtualne nie trafiają do JSON-a subdokumentu, dlatego `event` jest przepisywany jawnie. */
 const toOrderTicketDto = (ticket: OrderTicket): OrderTicket => ({
 	_id: ticket._id,
 	eventId: ticket.eventId,

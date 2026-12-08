@@ -116,7 +116,6 @@ Every endpoint can be called from the browser:
 | GET    | `/users`                        | Get all users (admin)                           |
 | GET    | `/users/me`                     | Get your own profile                            |
 | PATCH  | `/users/me`                     | Update your own details                         |
-| DELETE | `/users/me`                     | Deactivate your own account                     |
 | PUT    | `/users/me/cart`                | Replace your own cart                           |
 | GET    | `/users/me/favourites`          | Get favourite events                            |
 | POST   | `/users/me/favourites`          | Add an event to favourites                      |
@@ -125,7 +124,6 @@ Every endpoint can be called from the browser:
 | GET    | `/users/me/tickets`             | Get your own tickets                            |
 | GET    | `/users/:id`                    | Get a user (owner or admin)                     |
 | PATCH  | `/users/:id`                    | Edit a user (admin)                             |
-| DELETE | `/users/:id`                    | Delete a user (admin)                           |
 | GET    | `/users/:id/orders`             | Get a user's orders (owner or admin)            |
 | GET    | `/users/:id/tickets`            | Get a user's tickets (owner, admin or employee) |
 

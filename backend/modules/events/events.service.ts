@@ -5,12 +5,10 @@ import type { Event } from '@beatriz/shared/events';
 import type { CreateEventInput, EventWithCurrentPrices } from './events.type.ts';
 import { AppError } from '../../utils/appError.ts';
 
-/** Zamienia listę rozdzieloną przecinkami na tablicę bez zbędnych spacji. */
 const parseCommaSeparatedList = (value: string): string[] => value.split(',').map(item => item.trim());
 
-const EVENT_NOT_FOUND = 'No event found with that ID';
+const EVENT_NOT_FOUND = 'Nie znaleziono wydarzenia o podanym ID.';
 
-/** Przelicza ceny wydarzenia z rabatem lub dopłatą zależną od liczby dni do wydarzenia. */
 const withCurrentPrices = (event: Event): EventWithCurrentPrices => {
 	const priceMultiplier = getPriceMultiplier(event.date);
 	const prices = applyPriceMultiplier(priceMultiplier, event.prices as Record<string, number>) as Event['prices'];
@@ -35,7 +33,6 @@ export const findEventById = async (id: string): Promise<EventWithCurrentPrices>
 	return withCurrentPrices(event);
 };
 
-/** Saves a new event from the admin form (prices and lists arrive as text). */
 export const createEventFromForm = async (input: CreateEventInput, imageFilename?: string): Promise<Event> => {
 	const childPrice: number = Number(input.child);
 	const normalPrice: number = Number(input.normal);
