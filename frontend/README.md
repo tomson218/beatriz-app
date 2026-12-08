@@ -89,7 +89,7 @@ The app is built with **React + TypeScript** and the following key technologies:
 -   **React Query (TanStack Query)** — API queries and mutations
 -   **React Context API** — global state (user, order)
 -   **sessionStorage** — auth data (`token`, `user-id`), the cart (`ORDERS`) and the discount `code`
--   **Mantine + Shadcn/ui** — UI components
+-   **Shadcn/ui** — UI components
 -   **TailwindCSS** — styling
 -   **React Hot Toast** — notifications
 
@@ -206,7 +206,6 @@ The page shows:
 -   An "Add to / Remove from favourites" button
 -   A "Przejdź na forum" (Go to the forum) button
 -   **A "Wybierz sektor hali" (Choose a hall sector) button** → navigates to `/hall?eventId=${eventId}`
-
 
 ---
 
@@ -426,7 +425,6 @@ The page shows the purchased tickets as `Ticket` components with:
 -   **react-router-dom** — routing
 -   **@tanstack/react-query** — API query management
 -   **react-hook-form** — forms
--   **@mantine/core** + **@mantine/hooks** — UI components
 -   **@radix-ui/** — Shadcn/ui components
 -   **tailwindcss** — styling
 -   **react-hot-toast** — notifications

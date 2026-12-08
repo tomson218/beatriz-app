@@ -4,7 +4,7 @@ import useGetEventByIdQuery from '@/features/events/api/queries/useGetEventByIdQ
 import useCreateCheckoutSessionMutation from '@/features/orders/api/mutations/useCreateCheckoutSessionMutation';
 import useCreateOfflineOrderMutation from '@/features/orders/api/mutations/useCreateOfflineOrderMutation';
 import OrderContext from '@/features/orders/context/OrderContext';
-import Order from '@/features/orders/components/Order/Order';
+import OrderTicketCard from '@/features/orders/components/OrderTicketCard/OrderTicketCard';
 import TotalAmount from '@/features/orders/components/TotalAmount/TotalAmount';
 import DiscountCodeForm from '@/features/discountCodes/components/DiscountCodeForm/DiscountCodeForm';
 import { NO_SEAT } from '@/features/tickets/utils/seats';
@@ -34,17 +34,10 @@ const OrderSummary = () => {
 			<h2 className={classes.title}>Podsumowanie Zamówienia</h2>
 			<section className={classes['grid-container']}>
 				{order.map(orderItem => (
-					<Order
+					<OrderTicketCard
 						key={`${orderItem.seating || NO_SEAT}-${orderItem.price}`}
-						ticket={{
-							eventId: orderItem.eventId,
-							sector: orderItem.sector,
-							seat: orderItem.seating,
-							block: orderItem.block,
-						}}
+						ticket={orderItem}
 						eventDetails={eventDetails}
-						price={orderItem.price}
-						type={orderItem.type}
 						isSummary
 					/>
 				))}

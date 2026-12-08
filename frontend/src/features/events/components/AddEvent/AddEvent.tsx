@@ -8,13 +8,15 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import SectorPicker from '@/features/events/components/SectorPicker/SectorPicker';
 import TicketPricesFields from '@/features/events/components/TicketPricesFields/TicketPricesFields';
 import { EVENT_TYPE_OPTIONS } from '@beatriz/shared/constants/eventTypes';
+import type { EventType } from '@beatriz/shared/events';
+import type { SectorName } from '@beatriz/shared/tickets';
 
 /** Admin form for a new event; sent as multipart form data (with the image). */
 const AddEvent = () => {
 	const { mutate: addEvent } = useAddNewEventMutation();
 
-	const [selectedSectors, setSelectedSectors] = useState<string[]>([]);
-	const [selectedType, setSelectedType] = useState<string>('concert');
+	const [selectedSectors, setSelectedSectors] = useState<SectorName[]>([]);
+	const [selectedType, setSelectedType] = useState<EventType>('concert');
 
 	const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
@@ -61,7 +63,7 @@ const AddEvent = () => {
 					<section className={classes['input-group']}>
 						<article className={classes.block}>
 							<Label htmlFor='type'>Typ</Label>
-							<Select value={selectedType} onValueChange={setSelectedType}>
+							<Select value={selectedType} onValueChange={value => setSelectedType(value as EventType)}>
 								<SelectTrigger id='type'>
 									<SelectValue />
 								</SelectTrigger>

@@ -1,17 +1,18 @@
 import Sector from '@/features/tickets/components/Sector/Sector';
 import { SECTORS } from '@beatriz/shared/enums/sectors';
+import type { SectorName } from '@beatriz/shared/tickets';
 import classes from './SectorPicker.module.css';
 
 interface SectorPickerProps {
-	selectedSectors: string[];
-	onChange: (sectors: string[]) => void;
+	selectedSectors: SectorName[];
+	onChange: (sectors: SectorName[]) => void;
 }
 
 /** Hall plan where clicking a sector toggles it; the selection is kept sorted. */
 const SectorPicker = ({ selectedSectors, onChange }: SectorPickerProps) => {
-	const isSectorSelected = (sector: string) => selectedSectors.includes(sector);
+	const isSectorSelected = (sector: SectorName) => selectedSectors.includes(sector);
 
-	const handleSelectSector = (sector: string) => {
+	const handleSelectSector = (sector: SectorName) => {
 		const updatedSectors = isSectorSelected(sector)
 			? selectedSectors.filter(selectedSector => selectedSector !== sector)
 			: [...selectedSectors, sector];

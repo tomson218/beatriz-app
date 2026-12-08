@@ -4,7 +4,7 @@ import useGetEventByIdQuery from '@/features/events/api/queries/useGetEventByIdQ
 import { Button } from '@/shared/components/ui/Button/Button';
 import ErrorDialog from '@/shared/components/ErrorDialog/ErrorDialog';
 import classes from './TicketChoice.module.css';
-import Order from '@/features/orders/components/Order/Order';
+import OrderTicketCard from '@/features/orders/components/OrderTicketCard/OrderTicketCard';
 import OrderContext from '@/features/orders/context/OrderContext';
 import OrderWithOutSeats from '@/features/orders/components/OrderWithoutSeats/OrderWithoutSeats';
 import TotalAmount from '@/features/orders/components/TotalAmount/TotalAmount';
@@ -66,7 +66,7 @@ const TicketChoice = () => {
 		setTotalPrice(getOrderTotal(order));
 	}, [order, setTotalPrice]);
 
-	/** `Order` passes the price of the chosen ticket type (a number), not a change event. */
+	/** `OrderTicketCard` passes the price of the chosen ticket type (a number), not a change event. */
 	const handleChangePrice = (price: number, seat: string) => {
 		const ticketType = getTicketTypeByPrice(eventDetails?.prices ?? {}, price);
 
@@ -96,18 +96,11 @@ const TicketChoice = () => {
 			<section className={classes['grid-container']}>
 				{isSeatedOrder &&
 					order.map(orderItem => (
-						<Order
+						<OrderTicketCard
 							key={`${orderItem.seating || NO_SEAT}-${orderItem.price}`}
-							ticket={{
-								eventId: orderItem.eventId,
-								sector: orderItem.sector,
-								seat: orderItem.seating,
-								block: orderItem.block,
-							}}
+							ticket={orderItem}
 							eventDetails={eventDetails}
 							onChangePrice={price => handleChangePrice(price, orderItem.seating || NO_SEAT)}
-							price={orderItem?.price}
-							type={orderItem?.type}
 							isChoice
 						/>
 					))}

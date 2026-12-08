@@ -6,14 +6,6 @@ import { Button } from '@/shared/components/ui/Button/Button';
 import { Label } from '@/shared/components/ui/Label/Label';
 import classes from './Navbar.module.css';
 
-const NAV_LINKS = [
-	{ to: '/home', label: 'Strona główna' },
-	{ to: '/favourite', label: 'Ulubione' },
-	{ to: '/tickets', label: 'Bilety' },
-	{ to: '/user-orders', label: 'Zamówienia' },
-	{ to: '/user-profile', label: 'Profil' },
-];
-
 const Navbar = () => {
 	const { data: userDetails, isLoading: isUserDetailsLoading } = useGetUserByIdQuery(getUserId());
 	const { mutate: logout } = useLogoutUserMutation();
@@ -22,8 +14,7 @@ const Navbar = () => {
 		return <div>Ładowanie...</div>;
 	}
 
-	const links =
-		userDetails?.role === 'admin' ? [...NAV_LINKS, { to: '/admin-panel', label: 'Panel admina' }] : NAV_LINKS;
+	const isAdmin = userDetails?.role === 'admin';
 
 	return (
 		<section className={classes['top-nav']}>
@@ -35,11 +26,12 @@ const Navbar = () => {
 			</Label>
 
 			<nav className={classes.menu}>
-				{links.map(({ to, label }) => (
-					<Link key={to} to={to}>
-						{label}
-					</Link>
-				))}
+				<Link to='/home'>Strona główna</Link>
+				<Link to='/favourite'>Ulubione</Link>
+				<Link to='/tickets'>Bilety</Link>
+				<Link to='/user-orders'>Zamówienia</Link>
+				<Link to='/user-profile'>Profil</Link>
+				{isAdmin && <Link to='/admin-panel'>Panel admina</Link>}
 
 				{isLoggedIn() && (
 					<Link to='/'>

@@ -16,6 +16,8 @@ import type { BlockType } from '@beatriz/shared/tickets';
 import classes from './Seats.module.css';
 
 const SEAT_COUNT = 100;
+/** Seat numbers 1 to 100. */
+const SEAT_NUMBERS = Array.from({ length: SEAT_COUNT }, (_emptySlot, index) => index + 1);
 
 const LEGEND = [
 	{ modifier: 'free', label: 'Wolne' },
@@ -77,13 +79,13 @@ const Seats = () => {
 				<p className={classes.stage}>Scena</p>
 
 				<section className={classes['seats-container']}>
-					{Array.from({ length: SEAT_COUNT }, (_, index) => (
+					{SEAT_NUMBERS.map(seatNumber => (
 						<Seat
-							key={index}
-							isSelected={isSeatSelected(index + 1, selectedSeats)}
-							isOccupied={isSeatOccupied(index + 1, occupiedSeats)}
+							key={seatNumber}
+							seatNumber={seatNumber}
+							isSelected={isSeatSelected(seatNumber, selectedSeats)}
+							isOccupied={isSeatOccupied(seatNumber, occupiedSeats)}
 							onAddSeats={handleToggleSeat}
-							index={index}
 						/>
 					))}
 				</section>

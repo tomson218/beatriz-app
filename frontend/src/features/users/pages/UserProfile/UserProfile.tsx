@@ -3,7 +3,7 @@ import useGetUserByIdQuery from '@/features/users/api/queries/useGetUserByIdQuer
 import { getUserId } from '@/features/auth/utils/session';
 import Loader from '@/shared/components/libs/Loader/Loader';
 import { Button } from '@/shared/components/ui/Button/Button';
-import { ASSET_BASE_URL } from '@/shared/api/apiConfig';
+import { getUserImageUrl } from '@/shared/utils/imageUrl';
 import classes from './UserProfile.module.css';
 
 const UserProfile = () => {
@@ -25,7 +25,7 @@ const UserProfile = () => {
 			<h1 className={classes.title}>Profil użytkownika</h1>
 			<figure className={classes['user-photo-wrapper']}>
 				<img
-					src={`${ASSET_BASE_URL}/images/users/${userDetails?.photo}`}
+					src={getUserImageUrl(userDetails?.photo)}
 					alt='Zdjęcie profilu'
 					className={classes['user-photo']}
 				/>

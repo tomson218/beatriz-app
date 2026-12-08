@@ -5,7 +5,7 @@ import useAddEventToFavouriteMutation from '@/features/events/api/mutations/useA
 import useRemoveEventFromFavouriteMutation from '@/features/events/api/mutations/useRemoveEventFromFavouriteMutation';
 import { parseEventDate } from '@/features/events/utils/eventDate';
 import { Button } from '@/shared/components/ui/Button/Button';
-import { ASSET_BASE_URL } from '@/shared/api/apiConfig';
+import { getEventImageUrl } from '@/shared/utils/imageUrl';
 import { formattedDateTime } from '@/shared/utils/formatting-date';
 import calendarIcon from '@/assets/svg/calendar-icon.svg';
 import classes from './EventDetails.module.css';
@@ -29,6 +29,8 @@ const EventDetails = () => {
 	// Both mutations refetch the favourites, so this stays in sync with the server.
 	const isFavourite = favouriteEvents.some(({ _id }) => _id === eventId);
 	const eventDate = parseEventDate(eventDetails.date);
+	const stars = eventDetails.star.join(', ');
+	const imageUrl = getEventImageUrl(eventDetails.image);
 
 	const handleToggleFavourite = () => (isFavourite ? removeFromFavourites(eventId) : addToFavourites(eventId));
 
@@ -38,12 +40,12 @@ const EventDetails = () => {
 
 			<section className={classes.card}>
 				<figure className={classes['image-container']}>
-					<img src={`${ASSET_BASE_URL}/images/events/${eventDetails.image}`} alt={eventDetails.name} />
+					<img src={imageUrl} alt={eventDetails.name} />
 				</figure>
 
 				<article className={classes.content}>
 					<p className={classes['event-title']}>
-						{eventDetails.name} - {eventDetails.star.join(', ')}
+						{eventDetails.name} - {stars}
 					</p>
 					<time className={classes['event-date']}>
 						<img src={calendarIcon} alt='' aria-hidden='true' />

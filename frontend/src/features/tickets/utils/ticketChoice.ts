@@ -1,7 +1,7 @@
 import type { EventDto } from '@beatriz/shared/events';
 import type { BlockType, TicketType } from '@beatriz/shared/tickets';
 import type { CartTicket } from '@beatriz/shared/orders';
-import { ASSET_BASE_URL } from '@/shared/api/apiConfig';
+import { getEventImageUrl } from '@/shared/utils/imageUrl';
 import { NO_SEAT, isNoSeatPlaceholder } from '@/features/tickets/utils/seats';
 
 /** Ticket price for a seat (key: the seat number or NO_SEAT). */
@@ -63,7 +63,7 @@ export const buildSeatOrder = (
 			block,
 			name: event.name,
 			date: event.date,
-			images: [`${ASSET_BASE_URL}/images/events/${event.image}`],
+			images: [getEventImageUrl(event.image)],
 			seating: isNoSeatPlaceholder(seat) ? undefined : seat,
 			price: seatPrice,
 			type: getTicketTypeByPrice(event.prices ?? {}, seatPrice),

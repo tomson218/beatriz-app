@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { Navigate, type RouteObject } from 'react-router-dom';
 import LayoutWrapper from './layout/LayoutWrapper/LayoutWrapper';
 import Register from '@/features/auth/pages/Register/Register.tsx';
@@ -23,33 +22,46 @@ import AdminPanel from '@/features/admin/pages/AdminPanel/AdminPanel.tsx';
 import Blocks from '@/features/tickets/pages/Blocks/Blocks.tsx';
 import TicketChoice from '@/features/tickets/pages/TicketChoice/TicketChoice.tsx';
 
-/** Page inside the app layout (navbar, footer). */
-const page = (element: ReactNode) => <LayoutWrapper>{element}</LayoutWrapper>;
-
-/** Page inside the app layout that needs a logged-in user. */
-const protectedPage = (element: ReactNode) => <ProtectedRoutes>{page(element)}</ProtectedRoutes>;
-
 /** App routes; `Router.tsx` mounts them in a browser router (integration tests do the same). */
 export const routes: RouteObject[] = [
 	{ path: '/', element: <Login /> },
 	{ path: '/register', element: <Register /> },
-	{ path: '/home', element: protectedPage(<Home />) },
-	{ path: '/favourite', element: protectedPage(<FavouriteEvents />) },
-	{ path: '/summary', element: protectedPage(<OrderSummary />) },
-	{ path: '/admin-panel', element: protectedPage(<AdminPanel />) },
-	{ path: '/faq', element: protectedPage(<Faq />) },
-	{ path: '/user-profile', element: protectedPage(<UserProfile />) },
-	{ path: '/event-details/:eventId', element: protectedPage(<EventDetails />) },
-	{ path: '/forum/:eventId', element: protectedPage(<Forum />) },
-	{ path: '/success', element: protectedPage(<Success />) },
-	{ path: '/cancel', element: protectedPage(<Cancel />) },
-	{ path: '/seats', element: protectedPage(<Seats />) },
-	{ path: '/tickets', element: protectedPage(<Tickets />) },
-	{ path: '/update-userdetails', element: protectedPage(<UpdateUserDetails />) },
 	{ path: '/blad', element: <Error404 /> },
-	{ path: '/hall', element: page(<Hall />) },
-	{ path: '/user-orders', element: page(<UserOrders />) },
-	{ path: '/blocks', element: page(<Blocks />) },
-	{ path: '/ticket-choice', element: page(<TicketChoice />) },
+
+	// Pages for logged-in users, inside the app layout.
+	{
+		element: (
+			<ProtectedRoutes>
+				<LayoutWrapper />
+			</ProtectedRoutes>
+		),
+		children: [
+			{ path: '/home', element: <Home /> },
+			{ path: '/favourite', element: <FavouriteEvents /> },
+			{ path: '/summary', element: <OrderSummary /> },
+			{ path: '/admin-panel', element: <AdminPanel /> },
+			{ path: '/faq', element: <Faq /> },
+			{ path: '/user-profile', element: <UserProfile /> },
+			{ path: '/event-details/:eventId', element: <EventDetails /> },
+			{ path: '/forum/:eventId', element: <Forum /> },
+			{ path: '/success', element: <Success /> },
+			{ path: '/cancel', element: <Cancel /> },
+			{ path: '/seats', element: <Seats /> },
+			{ path: '/tickets', element: <Tickets /> },
+			{ path: '/update-userdetails', element: <UpdateUserDetails /> },
+		],
+	},
+
+	// Pages inside the app layout that do not check the login.
+	{
+		element: <LayoutWrapper />,
+		children: [
+			{ path: '/hall', element: <Hall /> },
+			{ path: '/user-orders', element: <UserOrders /> },
+			{ path: '/blocks', element: <Blocks /> },
+			{ path: '/ticket-choice', element: <TicketChoice /> },
+		],
+	},
+
 	{ path: '*', element: <Navigate to='/' replace /> },
 ];

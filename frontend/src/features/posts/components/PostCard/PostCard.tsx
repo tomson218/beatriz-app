@@ -1,7 +1,7 @@
 import { Divider } from '@nextui-org/divider';
 import { formattedDateTime } from '@/shared/utils/formatting-date';
 import type { PostWithAuthor } from '@/features/posts/api/queries/useGetPostsByEventIdQuery';
-import { ASSET_BASE_URL } from '@/shared/api/apiConfig';
+import { getUserImageUrl } from '@/shared/utils/imageUrl';
 import { Card, CardContent, CardHeader } from '@/shared/components/ui/Card/Card';
 import classes from './PostCard.module.css';
 
@@ -12,9 +12,7 @@ interface PostProps {
 
 const PostCard = ({ post, isAuthorPost }: PostProps) => {
 	const postDate = formattedDateTime(post.date);
-	const userAvatar = post.user.photo
-		? `${ASSET_BASE_URL}/images/users/${post.user.photo}`
-		: `${ASSET_BASE_URL}/images/users/defaultUser.jpg`;
+	const userAvatar = getUserImageUrl(post.user.photo);
 	const avatarAlt = `${post.user.username ?? post.user.email} avatar`;
 
 	return (

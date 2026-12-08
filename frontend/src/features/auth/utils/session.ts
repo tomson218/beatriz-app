@@ -1,11 +1,12 @@
 import { getItemSessionStorage, setItemSessionStorage } from '@/shared/utils/sessionStorage';
+import type { UserDto } from '@beatriz/shared/users';
 
 const TOKEN_KEY = 'token';
 const USER_ID_KEY = 'user-id';
 
 interface Session {
 	accessToken: string;
-	user: { _id: string };
+	user: Pick<UserDto, '_id'>;
 }
 
 /** Id of the logged-in user, read fresh on every call (it changes on login and logout). */

@@ -4,27 +4,24 @@ import PendingOrders from '@/features/orders/components/PendingOrders/PendingOrd
 import { Button } from '@/shared/components/ui/Button/Button';
 import classes from './AdminPanel.module.css';
 
-const TABS = [
-	{ id: 'addEvent', label: 'Dodaj wydarzenie', content: <AddEvent /> },
-	{ id: 'pendingOrders', label: 'Wpłaty offline', content: <PendingOrders /> },
-] as const;
-
-type TabId = (typeof TABS)[number]['id'];
+type AdminTab = 'addEvent' | 'pendingOrders';
 
 const AdminPanel = () => {
-	const [activeTab, setActiveTab] = useState<TabId>('addEvent');
+	const [activeTab, setActiveTab] = useState<AdminTab>('addEvent');
 
 	return (
 		<main>
 			<nav className={classes['btn-group']}>
-				{TABS.map(({ id, label }) => (
-					<Button key={id} aria-pressed={activeTab === id} onClick={() => setActiveTab(id)}>
-						{label}
-					</Button>
-				))}
+				<Button aria-pressed={activeTab === 'addEvent'} onClick={() => setActiveTab('addEvent')}>
+					Dodaj wydarzenie
+				</Button>
+				<Button aria-pressed={activeTab === 'pendingOrders'} onClick={() => setActiveTab('pendingOrders')}>
+					Wpłaty offline
+				</Button>
 			</nav>
 
-			{TABS.find(({ id }) => id === activeTab)?.content}
+			{activeTab === 'addEvent' && <AddEvent />}
+			{activeTab === 'pendingOrders' && <PendingOrders />}
 		</main>
 	);
 };

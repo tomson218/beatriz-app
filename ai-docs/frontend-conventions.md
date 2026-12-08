@@ -21,7 +21,7 @@ React 18 + Vite + TypeScript in `frontend/src/`. Import alias `@` → `src/`. Da
 
 ## Styling
 
--   CSS modules per component + Tailwind + Mantine.
+-   CSS modules per component + Tailwind + shadcn/ui.
 -   `frontend/src/shared/components/ui/` are generated shadcn components: do not hand-edit them.
 -   UI text is in Polish.
 

@@ -2,19 +2,19 @@ import { useState } from 'react';
 import QRCode from 'react-qr-code';
 import { getNameBlock, getNameTypeTicket, getBlockBadgeClass } from '@/features/tickets/utils/namingTicket';
 import { Button } from '@/shared/components/ui/Button/Button';
-import { ASSET_BASE_URL } from '@/shared/api/apiConfig';
+import { getEventImageUrl } from '@/shared/utils/imageUrl';
 import { formattedDateTime } from '@/shared/utils/formatting-date';
 import calendarIcon from '@/assets/svg/calendar-icon.svg';
 import chairIcon from '@/assets/svg/chair-icon.svg';
 import type { TicketDto } from '@beatriz/shared/tickets';
-import classes from './Ticket.module.css';
+import classes from './TicketCard.module.css';
 
-interface TicketProps {
+interface TicketCardProps {
 	ticket: TicketDto;
 	userEmail: string;
 }
 
-const Ticket = ({ ticket, userEmail }: TicketProps) => {
+const TicketCard = ({ ticket, userEmail }: TicketCardProps) => {
 	const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
 	const eventDateTime = formattedDateTime(ticket.event?.date ?? '');
@@ -23,11 +23,13 @@ const Ticket = ({ ticket, userEmail }: TicketProps) => {
 	const details = [
 		{ label: 'Sektor', value: sector },
 		{ label: 'Strefa', value: getNameBlock(block) },
-		...(seat ? [{ label: 'Miejsce', value: seat }] : []),
+		{ label: 'Miejsce', value: seat },
 		{ label: 'Typ biletu', value: getNameTypeTicket(ticket.type) },
 		{ label: 'Cena biletu', value: `${ticket.price} PLN` },
 		{ label: 'Zakupiono', value: formattedDateTime(ticket.date) },
 	];
+	// Tickets without a seat (standing zones) skip the "Miejsce" row.
+	const visibleDetails = details.filter(detail => detail.value);
 
 	const qrValue = JSON.stringify({
 		id: ticket._id,
@@ -48,7 +50,7 @@ const Ticket = ({ ticket, userEmail }: TicketProps) => {
 					<figure className={classes['event-figure']}>
 						<img
 							className={classes['event-image']}
-							src={`${ASSET_BASE_URL}/images/events/${ticket.event?.image}`}
+							src={getEventImageUrl(ticket.event?.image)}
 							alt={ticket.event?.name}
 						/>
 					</figure>
@@ -99,7 +101,7 @@ const Ticket = ({ ticket, userEmail }: TicketProps) => {
 						<p className={classes['modal-event']}>{ticket.event?.name}</p>
 
 						<dl className={classes['modal-content']}>
-							{details.map(({ label, value }) => (
+							{visibleDetails.map(({ label, value }) => (
 								<div key={label} className={classes['modal-row']}>
 									<dt>{label}</dt>
 									<dd>{value}</dd>
@@ -117,4 +119,4 @@ const Ticket = ({ ticket, userEmail }: TicketProps) => {
 	);
 };
 
-export default Ticket;
+export default TicketCard;

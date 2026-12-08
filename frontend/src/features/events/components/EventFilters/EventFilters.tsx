@@ -10,10 +10,6 @@ interface EventFiltersProps {
 	onFilterChange: Dispatch<SetStateAction<EventFilter>>;
 }
 
-/** Adds `value` to `list` when checked, removes it otherwise. */
-const toggleValue = <T,>(list: T[], value: T, checked: boolean): T[] =>
-	checked ? [...list, value] : list.filter(item => item !== value);
-
 const EventFilters = ({ filter, onFilterChange }: EventFiltersProps) => {
 	const handleFilterChange = (e: ChangeEvent<HTMLInputElement>) => {
 		const { name, value } = e.target;
@@ -26,20 +22,29 @@ const EventFilters = ({ filter, onFilterChange }: EventFiltersProps) => {
 	};
 
 	const handleCategoryChange = (e: ChangeEvent<HTMLInputElement>) => {
-		const { checked } = e.target;
-		const value = e.target.value as EventType;
+		const eventType = e.target.value as EventType;
+		const isChecked = e.target.checked;
 
-		onFilterChange(prevFilter => ({ ...prevFilter, type: toggleValue(prevFilter.type, value, checked) }));
+		onFilterChange(prevFilter => {
+			const types = isChecked
+				? [...prevFilter.type, eventType]
+				: prevFilter.type.filter(type => type !== eventType);
+
+			return { ...prevFilter, type: types };
+		});
 	};
 
 	const handleSeatRequiredChange = (e: ChangeEvent<HTMLInputElement>) => {
-		const { value, checked } = e.target;
-		const seatRequiredValue = value === 'true';
+		const seatRequired = e.target.value === 'true';
+		const isChecked = e.target.checked;
 
-		onFilterChange(prevFilter => ({
-			...prevFilter,
-			seatRequired: toggleValue(prevFilter.seatRequired, seatRequiredValue, checked),
-		}));
+		onFilterChange(prevFilter => {
+			const seatRequiredValues = isChecked
+				? [...prevFilter.seatRequired, seatRequired]
+				: prevFilter.seatRequired.filter(value => value !== seatRequired);
+
+			return { ...prevFilter, seatRequired: seatRequiredValues };
+		});
 	};
 
 	return (
