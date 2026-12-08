@@ -15,14 +15,13 @@ const useAddEventToFavouriteMutation = (refetch?: () => void) => {
 	return useMutation({
 		mutationFn: addEventToFavourite,
 
-		onSuccess: (data: FavouriteEventResponse) => {
-			console.log(data);
+		onSuccess: () => {
 			refetch?.();
 			toast.success('Pomyślnie dodano wydarzenie do ulubionych');
 		},
 
 		onError: (error: unknown) => {
-			console.log(error);
+			console.error(error);
 			toast.error('Nie udało się dodać wydarzenia do ulubionych');
 		},
 	});

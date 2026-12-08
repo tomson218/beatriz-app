@@ -15,14 +15,13 @@ const useAddPostToForumMutation = (refetch: () => void) => {
 
 	return useMutation({
 		mutationFn: addPostToForum,
-		onSuccess: (data: AddNewPostToForumResponse) => {
+		onSuccess: () => {
 			refetch();
-			console.log(data);
 			toast.success('Pomyślnie dodano post na forum');
 		},
 
 		onError: (error: unknown) => {
-			console.log(error);
+			console.error(error);
 			toast.error('Nie udało się dodać posta na forum');
 		},
 	});

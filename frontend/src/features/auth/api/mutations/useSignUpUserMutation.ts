@@ -32,7 +32,7 @@ const useSignUpUserMutation = () => {
 		},
 
 		onError: (error: Error) => {
-			console.log(`Błąd:  ${error}`);
+			console.error(error);
 			toast.error('Próba stworzenia konta nie powiodła się');
 		},
 	});

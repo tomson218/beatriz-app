@@ -18,8 +18,8 @@ describe('getNameTypeTicket', () => {
 	it.each([
 		['VIP', 'VIP'],
 		['normal', 'Normalny'],
-		['child', 'Dziecinny'],
-		['senior', 'Unknown'],
+		['child', 'Dziecięcy'],
+		['senior', 'Nieznany'],
 	])('translates %s to %s', (type, expected) => {
 		const result = getNameTypeTicket(type);
 

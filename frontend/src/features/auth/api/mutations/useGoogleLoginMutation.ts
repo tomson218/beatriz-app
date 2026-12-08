@@ -31,7 +31,7 @@ const useGoogleLoginMutation = () => {
 		},
 
 		onError: (error: unknown) => {
-			console.log(error);
+			console.error(error);
 			toast.error('Nie udało się zalogować');
 		},
 	});

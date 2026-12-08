@@ -6,7 +6,7 @@ import useRemoveEventFromFavouriteMutation from '@/features/events/api/mutations
 import { parseEventDate } from '@/features/events/utils/eventDate';
 import { Button } from '@/shared/components/ui/Button/Button';
 import { ASSET_BASE_URL } from '@/shared/api/apiConfig';
-import { formattedDate, formattedTime } from '@/shared/utils/formatting-date';
+import { formattedDateTime } from '@/shared/utils/formatting-date';
 import calendarIcon from '@/assets/svg/calendar-icon.svg';
 import classes from './EventDetails.module.css';
 
@@ -47,9 +47,7 @@ const EventDetails = () => {
 					</p>
 					<time className={classes['event-date']}>
 						<img src={calendarIcon} alt='' aria-hidden='true' />
-						<span>
-							{formattedDate(eventDate)} {formattedTime(eventDate)}
-						</span>
+						<span>{formattedDateTime(eventDate)}</span>
 					</time>
 					<p className={classes['event-description']}>{eventDetails.description}</p>
 					<p className={classes['event-ticket']}>

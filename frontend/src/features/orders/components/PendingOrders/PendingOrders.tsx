@@ -3,7 +3,7 @@ import useUpdateOrderStatusMutation from '@/features/orders/api/mutations/useUpd
 import { getNameBlock, getNameTypeTicket } from '@/features/tickets/utils/namingTicket';
 import Loader from '@/shared/components/libs/Loader/Loader';
 import { Button } from '@/shared/components/ui/Button/Button';
-import { formattedDate, formattedTime } from '@/shared/utils/formatting-date';
+import { formattedDateTime } from '@/shared/utils/formatting-date';
 import type { BlockType } from '@beatriz/shared/tickets';
 import classes from './PendingOrders.module.css';
 
@@ -26,19 +26,12 @@ const PendingOrders = () => {
 	return (
 		<section className={classes.orders} aria-label='Wpłaty offline do zatwierdzenia'>
 			{orders.map(order => {
-				const orderDate = new Date(order.date);
-				const deadline = new Date(order.expiresAt ?? order.date);
-
 				return (
 					<article key={order._id} className={classes.order}>
 						<h3>Zamówienie {order._id}</h3>
 						<p>Kupujący: {order.user?.email}</p>
-						<p>
-							Data: {formattedDate(orderDate)} {formattedTime(orderDate)}
-						</p>
-						<p>
-							Termin wpłaty: {formattedDate(deadline)} {formattedTime(deadline)}
-						</p>
+						<p>Data: {formattedDateTime(order.date)}</p>
+						<p>Termin wpłaty: {formattedDateTime(order.expiresAt ?? order.date)}</p>
 						<p className={classes.amount}>
 							Do zapłaty: {order.totalAmount} {order.currency}
 						</p>

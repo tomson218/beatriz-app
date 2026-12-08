@@ -4,7 +4,7 @@ import { parseEventDate } from '@/features/events/utils/eventDate';
 import { Card, CardContent, CardFooter } from '@/shared/components/ui/Card/Card';
 import { Button } from '@/shared/components/ui/Button/Button';
 import { ASSET_BASE_URL } from '@/shared/api/apiConfig';
-import { formattedDate, formattedTime } from '@/shared/utils/formatting-date';
+import { formattedDateTime } from '@/shared/utils/formatting-date';
 import calendarIcon from '@/assets/svg/calendar-icon.svg';
 import OutlineHeartIcon from '@/assets/icons/OutlineHeartIcon';
 import { EVENT_TYPE_OPTIONS } from '@beatriz/shared/constants/eventTypes';
@@ -57,9 +57,7 @@ const EventCard = ({ event, isFavourite, onAddToFavourite, onRemoveFromFavourite
 
 							<time className={classes['event-date-time']}>
 								<img src={calendarIcon} alt='' aria-hidden='true' />
-								<span>
-									{formattedDate(eventDate)} {formattedTime(eventDate)}
-								</span>
+								<span>{formattedDateTime(eventDate)}</span>
 							</time>
 
 							<CardFooter className={`${classes['event-actions']} p-0`}>

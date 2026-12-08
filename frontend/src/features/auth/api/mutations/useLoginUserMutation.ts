@@ -32,7 +32,7 @@ const useLoginUserMutation = () => {
 		},
 
 		onError: (error: Error) => {
-			console.log(`${error}`);
+			console.error(error);
 			toast.error('Logowanie nie powiodło się');
 		},
 	});

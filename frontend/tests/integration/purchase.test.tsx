@@ -176,7 +176,7 @@ describe('Ticket purchase (integration)', { timeout: 20_000 }, () => {
 		await screen.findByRole('heading', { name: 'Wybór typu biletów' });
 		const totalSection = screen.getByRole('heading', { name: 'Wybierz liczbę biletów' }).closest('article')!;
 		await user.click(within(totalSection).getByRole('button', { name: 'Zwiększ' }));
-		const childSection = screen.getByText('Dziecinny: 45 PLN').closest('article')!;
+		const childSection = screen.getByText('Dziecięcy: 45 PLN').closest('article')!;
 		await user.click(within(childSection).getByRole('button', { name: 'Zwiększ' }));
 		const ticketChoiceTotal = totalText();
 		await user.click(screen.getByRole('button', { name: 'Przejdź do podsumowania' }));

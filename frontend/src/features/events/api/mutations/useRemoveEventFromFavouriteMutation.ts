@@ -16,7 +16,7 @@ const useRemoveEventFromFavouriteMutation = (refetch: () => void) => {
 		},
 
 		onError: (error: unknown) => {
-			console.log(error);
+			console.error(error);
 			toast.error('Failed to remove event from favourites');
 		},
 	});

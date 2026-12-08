@@ -1,143 +1,72 @@
-import useGetUserByIdQuery from '@/features/users/api/queries/useGetUserByIdQuery';
-import { useForm, SubmitHandler } from 'react-hook-form';
-import { Link } from 'react-router-dom';
 import { useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import useGetUserByIdQuery from '@/features/users/api/queries/useGetUserByIdQuery';
 import useUpdateUserDetailsMutation from '@/features/users/api/mutations/useUpdateUserDetailsMutation';
 import { getUserId } from '@/features/auth/utils/session';
-import classes from './UpdateUserDetails.module.css';
-import type { UpdateMeRequest } from '@beatriz/shared/users';
-
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-	DialogTrigger,
-} from '@/shared/components/ui/Dialog/Dialog';
-import { Input } from '@/shared/components/ui/Input/Input';
-import { Button } from '@/shared/components/ui/Button/Button';
-import { FormField } from '@/shared/components/ui/FormField/FormField';
+import { EMAIL_RULES, MIN_FIELD_LENGTH, requiredMinLength } from '@/features/auth/utils/validation';
 import Form from '@/shared/components/Form/Form';
+import { Button } from '@/shared/components/ui/Button/Button';
+import type { UpdateMeRequest } from '@beatriz/shared/users';
+import classes from './UpdateUserDetails.module.css';
 
+const NAME_FIELDS = [
+	{ id: 'username', label: 'Nazwa użytkownika', required: 'Nazwa użytkownika jest wymagana' },
+	{ id: 'firstName', label: 'Imię', required: 'Imię jest wymagane' },
+	{ id: 'lastName', label: 'Nazwisko', required: 'Nazwisko jest wymagane' },
+] as const;
+
+/** Edit form of the logged-in user's details, prefilled from the server. */
 const UpdateUserDetails = () => {
-	const userId = getUserId();
-
-	const { data: userDetails, isLoading: isUserDetailsLoading } = useGetUserByIdQuery(userId);
-
-	const { mutate: updatedUser } = useUpdateUserDetailsMutation();
-
-	const { register, handleSubmit, reset } = useForm<UpdateMeRequest>();
+	const { data: userDetails, isLoading: isUserDetailsLoading } = useGetUserByIdQuery(getUserId());
+	const { mutate: updateUser } = useUpdateUserDetailsMutation();
+	const {
+		register,
+		handleSubmit,
+		reset,
+		formState: { errors },
+	} = useForm<UpdateMeRequest>();
 
 	useEffect(() => {
 		if (userDetails) {
-			reset({
-				username: userDetails.username,
-				firstName: userDetails.firstName,
-				lastName: userDetails.lastName,
-				email: userDetails.email,
-			});
+			const { username, firstName, lastName, email } = userDetails;
+			reset({ username, firstName, lastName, email });
 		}
 	}, [userDetails, reset]);
-
-	const onSubmit: SubmitHandler<UpdateMeRequest> = data => {
-		updatedUser(data);
-	};
 
 	if (isUserDetailsLoading) {
 		return <p>Ładowanie...</p>;
 	}
 
 	return (
-		<>
-			<form onSubmit={handleSubmit(onSubmit)}>
-				<Form.PolishInput
-					labelText='Nazwa użytkownika'
-					inputId='username'
-					placeholder='Nazwa użytkownika'
+		<Form onSubmit={handleSubmit(data => updateUser(data))}>
+			{NAME_FIELDS.map(({ id, label, required }) => (
+				<Form.Input
+					key={id}
+					labelText={label}
+					inputId={id}
+					placeholder={label}
 					register={register}
-					validation={{
-						required: true,
-						minLength: { value: 8 },
-					}}
+					errorMessage={errors[id]?.message}
+					validation={requiredMinLength(
+						required,
+						`${label} musi składać się z co najmniej ${MIN_FIELD_LENGTH} znaków`,
+					)}
 					className={classes['input-form']}
 				/>
+			))}
+			<Form.Input
+				labelText='Email'
+				inputId='email'
+				type='email'
+				placeholder='Adres e-mail'
+				register={register}
+				errorMessage={errors.email?.message}
+				validation={EMAIL_RULES}
+				className={classes['input-form']}
+			/>
 
-				<Form.PolishInput
-					labelText='Imię'
-					inputId='firstName'
-					placeholder='Imię'
-					register={register}
-					validation={{
-						required: true,
-						minLength: { value: 8 },
-					}}
-					className={classes['input-form']}
-				/>
-
-				<Form.PolishInput
-					labelText='Nazwisko'
-					inputId='lastName'
-					placeholder='Nazwisko'
-					register={register}
-					validation={{
-						required: true,
-						minLength: { value: 8 },
-					}}
-					className={classes['input-form']}
-				/>
-				<Form.PolishInput
-					labelText='Email'
-					inputId='email'
-					placeholder='Adres e-mail'
-					type='email'
-					register={register}
-					validation={{
-						required: true,
-						minLength: { value: 8 },
-					}}
-					className={classes['input-form']}
-				/>
-
-				<Button type='submit'>Zaktualizuj</Button>
-			</form>
-			<Link to='/'>
-				<p>Mam już konto. Zaloguj się</p>
-			</Link>
-
-			<Dialog>
-				<DialogTrigger asChild>
-					<Button variant='outline'>Edytuj profil</Button>
-				</DialogTrigger>
-				<DialogContent className='sm:max-w-[425px]'>
-					<DialogHeader>
-						<DialogTitle>Edytuj profil</DialogTitle>
-						<DialogDescription>
-							Wprowadź zmiany w swoim profilu. Kliknij Zapisz, gdy skończysz.
-						</DialogDescription>
-					</DialogHeader>
-					<div className={classes['dialog-body']}>
-						<FormField label='Nazwa użytkownika' htmlFor='name'>
-							<Input id='name' value={userDetails?.username} />
-						</FormField>
-						<FormField label='Imię' htmlFor='firstName'>
-							<Input id='firstName' value={userDetails?.firstName} />
-						</FormField>
-						<FormField label='Nazwisko' htmlFor='lastName'>
-							<Input id='lastName' value={userDetails?.lastName} />
-						</FormField>
-						<FormField label='Email' htmlFor='email'>
-							<Input id='email' value={userDetails?.email} />
-						</FormField>
-					</div>
-
-					<DialogFooter>
-						<Button type='submit'>Zapisz zmiany</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
-		</>
+			<Button type='submit'>Zaktualizuj</Button>
+		</Form>
 	);
 };
 

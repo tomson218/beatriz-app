@@ -45,7 +45,7 @@ export const routes: RouteObject[] = [
 	{ path: '/cancel', element: protectedPage(<Cancel />) },
 	{ path: '/seats', element: protectedPage(<Seats />) },
 	{ path: '/tickets', element: protectedPage(<Tickets />) },
-	{ path: '/update-userdetails', element: page(<UpdateUserDetails />) },
+	{ path: '/update-userdetails', element: protectedPage(<UpdateUserDetails />) },
 	{ path: '/blad', element: <Error404 /> },
 	{ path: '/hall', element: page(<Hall />) },
 	{ path: '/user-orders', element: page(<UserOrders />) },

@@ -1,45 +1,45 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import useGetTicketsByUserQuery from '@/features/tickets/api/queries/useGetTicketsByUserQuery';
-import Ticket from '@/features/tickets/components/Ticket/Ticket';
-import classes from './Tickets.module.css';
-import Loader from '@/shared/components/libs/Loader/Loader';
-import { getUserId } from '@/features/auth/utils/session';
 import useGetUserByIdQuery from '@/features/users/api/queries/useGetUserByIdQuery';
+import Ticket from '@/features/tickets/components/Ticket/Ticket';
+import { getUserId } from '@/features/auth/utils/session';
+import { parseEventDate } from '@/features/events/utils/eventDate';
+import Loader from '@/shared/components/libs/Loader/Loader';
 import type { TicketDto } from '@beatriz/shared/tickets';
+import classes from './Tickets.module.css';
 
-type TicketFilter = 'all' | 'upcoming';
+const TICKET_FILTERS = [
+	{
+		value: 'upcoming',
+		label: 'Nadchodzące',
+		title: 'Nadchodzące bilety',
+		empty: 'Brak nadchodzących biletów',
+		matches: (ticket: TicketDto) => parseEventDate(ticket.event?.date ?? '') > new Date(),
+	},
+	{
+		value: 'all',
+		label: 'Wszystkie',
+		title: 'Wszystkie bilety',
+		empty: 'Brak zakupionych biletów',
+		matches: () => true,
+	},
+] as const;
 
-const TICKET_FILTERS: { value: TicketFilter; label: string; title: string; empty: string }[] = [
-	{ value: 'upcoming', label: 'Nadchodzące', title: 'Nadchodzące bilety', empty: 'Brak nadchodzących biletów' },
-	{ value: 'all', label: 'Wszystkie', title: 'Wszystkie bilety', empty: 'Brak zakupionych biletów' },
-];
+type TicketFilter = (typeof TICKET_FILTERS)[number]['value'];
 
 const Tickets = () => {
 	const userId = getUserId() ?? '';
-
-	const { data: ticketsUser, isLoading: isTicketsUserLoading } = useGetTicketsByUserQuery(userId);
-
+	const { data: allTickets = [], isLoading: isTicketsLoading } = useGetTicketsByUserQuery(userId);
 	const { data: userDetails, isLoading: isUserDetailsLoading } = useGetUserByIdQuery(userId);
 
 	const [ticketFilter, setTicketFilter] = useState<TicketFilter>('all');
 
-	const tickets = useMemo<TicketDto[]>(() => {
-		const allTickets: TicketDto[] = ticketsUser ?? [];
-
-		if (ticketFilter === 'all') return allTickets;
-
-		const now = new Date();
-		return allTickets.filter(ticket => new Date(ticket.event?.date as unknown as string) > now);
-	}, [ticketsUser, ticketFilter]);
-
-	const isAnyDataLoading = isTicketsUserLoading || isUserDetailsLoading;
-
-	if (isAnyDataLoading) {
+	if (isTicketsLoading || isUserDetailsLoading) {
 		return <Loader />;
 	}
 
-	const hasNoTickets = tickets.length === 0;
-	const activeFilter = TICKET_FILTERS.find(({ value }) => value === ticketFilter) ?? TICKET_FILTERS[1];
+	const activeFilter = TICKET_FILTERS.find(({ value }) => value === ticketFilter)!;
+	const tickets = allTickets.filter(activeFilter.matches);
 
 	return (
 		<main>
@@ -58,7 +58,7 @@ const Tickets = () => {
 				))}
 			</nav>
 
-			{hasNoTickets && <p className={classes.empty}>{activeFilter.empty}</p>}
+			{tickets.length === 0 && <p className={classes.empty}>{activeFilter.empty}</p>}
 
 			<section className={classes.tickets}>
 				{tickets.map(ticket => (
