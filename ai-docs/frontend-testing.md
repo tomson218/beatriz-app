@@ -19,7 +19,7 @@ npm run --silent typecheck:quiet                                     # tsc (fron
 -   Compute `result`, compare it with `expected`.
 -   MSW runs with `onUnhandledRequest: 'error'`: each test registers its own handlers (`tests/helpers/server.ts`, `apiUrl()`), and any request without one fails the test.
 -   Query by role, label or text using the Polish UI text; wait with `findBy…`.
--   App state lives in localStorage (`ORDERS`, `totalPrice`, `code`, `token`, `user-id`): seed it before rendering. The setup clears it after each test.
+-   App state lives in sessionStorage (`ORDERS`, `code`, `token`, `user-id`; values are JSON): seed it before rendering. The setup clears it after each test.
 
 ## Kinds of tests
 
@@ -31,7 +31,7 @@ npm run --silent typecheck:quiet                                     # tsc (fron
 | Flows across pages         | `frontend/tests/integration/`                                             | `renderApp` + `currentUrl` (`tests/helpers/renderApp.tsx`), `tests/integration/fixtures.ts` |
 
 -   **API hooks**: `renderHook` in a fresh `QueryClient` (no retries). Mock toasts with `vi.mock('react-hot-toast', …)`; check invalidation with `queryClient.getQueryState(key)?.isInvalidated`. jsdom's `FormData` reaches MSW as `[object FormData]`: spy on the axios instance for multipart requests.
--   **Integration**: `renderApp(route)` mounts the real routes (`src/app/routes.tsx`) in a `BrowserRouter`, because pages read params from `window.location` (`MemoryRouter` won't do; `createBrowserRouter` breaks in jsdom). Start with `seedLoggedInUser()` + `mockAppApi()` and give the `describe` `{ timeout: 20_000 }`.
+-   **Integration**: `renderApp(route)` mounts the real routes (`src/app/routes.tsx`) in a `BrowserRouter`, as in production (`createBrowserRouter` breaks in jsdom). Start with `seedLoggedInUser()` + `mockAppApi()` and give the `describe` `{ timeout: 20_000 }`.
 
 ## Environment
 

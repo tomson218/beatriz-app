@@ -1,57 +1,41 @@
-import { Button } from '@/shared/components/ui/Button/Button';
-import classes from './Blocks.module.css';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import type { EventDto } from '@beatriz/shared/events';
-import type { BlockType } from '@beatriz/shared/tickets';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import useGetEventByIdQuery from '@/features/events/api/queries/useGetEventByIdQuery';
-import { getBlockLabel } from '@/features/tickets/utils/blockLabels';
-import Block from '@/features/tickets/components/Block/Block';
+import { Button } from '@/shared/components/ui/Button/Button';
 import ErrorDialog from '@/shared/components/ErrorDialog/ErrorDialog';
+import Block from '@/features/tickets/components/Block/Block';
+import { getBlockLabel } from '@/features/tickets/utils/blockLabels';
+import { BLOCK_TYPES } from '@beatriz/shared/enums/blockTypes';
+import type { BlockType } from '@beatriz/shared/tickets';
+import classes from './Blocks.module.css';
 
-interface Params {
-	eventId: EventDto['_id'];
-	sector?: string;
-	block?: BlockType;
-}
+/** Zone choice for the selected sector. The chosen zone lives in the URL (`?block=`). */
 const Blocks = () => {
 	const navigate = useNavigate();
-
-	const params = Object.fromEntries(new URLSearchParams(window.location.search)) as unknown as Params;
-
-	const { eventId, sector, block } = params;
-
-	const [selectedBlock, setSelectedBlock] = useState<BlockType | ''>(block ?? '');
-	const [isOpen, setIsOpen] = useState<boolean>(false);
+	const [searchParams, setSearchParams] = useSearchParams();
+	const eventId = searchParams.get('eventId') ?? '';
+	const sector = searchParams.get('sector') ?? '';
+	const selectedBlock = (searchParams.get('block') ?? '') as BlockType | '';
 
 	const { data: eventDetails, isLoading: isEventDetailsLoading } = useGetEventByIdQuery(eventId);
+	const [isDialogOpen, setIsDialogOpen] = useState(false);
 
 	if (isEventDetailsLoading) return <div>Ładowanie...</div>;
 
-	const isBlockNotSelected = !selectedBlock;
-	const hasSelection = !isBlockNotSelected;
-	const isSeatRequired = eventDetails?.seatRequired;
-	const needsSeatSelection = selectedBlock && isSeatRequired;
+	const isSeatRequired = Boolean(eventDetails?.seatRequired);
 
-	const buildNextPageUrl = () => {
-		if (isBlockNotSelected) return null;
-		const base = `?eventId=${eventId}&sector=${sector}&block=${selectedBlock}`;
-		return needsSeatSelection ? `/seats${base}` : `/ticket-choice${base}`;
+	const handleSelectBlock = (block: BlockType) => {
+		setSearchParams({ eventId, sector, block }, { replace: true });
 	};
 
-	const handleSelectBlock = (id: BlockType) => {
-		setSelectedBlock(id);
-		const newUrl = `/blocks?eventId=${eventId}&sector=${sector}&block=${id}`;
-		navigate(newUrl, { replace: true });
-	};
-
-	const handleChoosePage = () => {
-		if (isBlockNotSelected) {
-			setIsOpen(true);
+	const handleNextClick = () => {
+		if (!selectedBlock) {
+			setIsDialogOpen(true);
 			return;
 		}
-		const nextUrl = buildNextPageUrl();
-		if (nextUrl) return navigate(nextUrl);
+
+		const nextPage = isSeatRequired ? '/seats' : '/ticket-choice';
+		navigate(`${nextPage}?eventId=${eventId}&sector=${sector}&block=${selectedBlock}`);
 	};
 
 	return (
@@ -59,30 +43,15 @@ const Blocks = () => {
 			<h1 className={classes.heading}>Wybierz strefę</h1>
 
 			<section className={classes.blocks}>
-				<Block
-					block='blue'
-					onSelect={handleSelectBlock}
-					isSelected={selectedBlock === 'blue'}
-					isDimmed={hasSelection && selectedBlock !== 'blue'}
-				/>
-				<Block
-					block='green'
-					onSelect={handleSelectBlock}
-					isSelected={selectedBlock === 'green'}
-					isDimmed={hasSelection && selectedBlock !== 'green'}
-				/>
-				<Block
-					block='yellow'
-					onSelect={handleSelectBlock}
-					isSelected={selectedBlock === 'yellow'}
-					isDimmed={hasSelection && selectedBlock !== 'yellow'}
-				/>
-				<Block
-					block='black'
-					onSelect={handleSelectBlock}
-					isSelected={selectedBlock === 'black'}
-					isDimmed={hasSelection && selectedBlock !== 'black'}
-				/>
+				{BLOCK_TYPES.map(block => (
+					<Block
+						key={block}
+						block={block}
+						onSelect={handleSelectBlock}
+						isSelected={selectedBlock === block}
+						isDimmed={Boolean(selectedBlock) && selectedBlock !== block}
+					/>
+				))}
 			</section>
 
 			<footer className={classes.footer}>
@@ -96,14 +65,14 @@ const Blocks = () => {
 					)}
 				</p>
 
-				<Button size='lg' onClick={handleChoosePage} className={classes.link}>
+				<Button size='lg' onClick={handleNextClick} className={classes.link}>
 					{isSeatRequired ? 'Wybierz konkretne miejsce' : 'Przejdź do wyboru biletów'}
 				</Button>
 			</footer>
 
 			<ErrorDialog
-				isOpen={isOpen}
-				onOpenChange={setIsOpen}
+				isOpen={isDialogOpen}
+				onOpenChange={setIsDialogOpen}
 				title='Brak wybranej strefy!!!'
 				description='Żeby przejść dalej, musisz najpierw wybrać daną strefę.'
 			/>

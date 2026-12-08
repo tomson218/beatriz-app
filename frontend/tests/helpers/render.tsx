@@ -9,7 +9,7 @@ import { OrderContextProvider } from '@/features/orders/context/OrderContext';
 import { UserContextProvider } from '@/features/auth/context/UserContext';
 
 interface RenderWithProvidersOptions {
-	/** Start URL, e.g. `/hall?eventId=1`. Also set in `window.location`, because some pages read their params from it. */
+	/** Start URL, e.g. `/hall?eventId=1`. Also set in `window.location`. */
 	route?: string;
 	/** Route path for the element under test (default `*`). */
 	path?: string;
