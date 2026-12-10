@@ -23,7 +23,7 @@ export const userSchema = new Schema(
 		},
 		googleId: {
 			type: String,
-			// sparse: konta bez googleId (rejestracja hasłem) nie mogą kolidować ze sobą na pustej wartości.
+			// sparse: accounts without a googleId (password sign-up) must not clash with each other on the empty value.
 			unique: true,
 			sparse: true,
 		},

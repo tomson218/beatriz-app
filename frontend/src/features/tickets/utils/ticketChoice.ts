@@ -15,8 +15,8 @@ interface TicketLocation {
 	block: BlockType;
 }
 
-/** Sprawdza czy pozycja zamówienia dotyczy danego miejsca (lub zamówienia bez miejsc, gdy seat to NO_SEAT). */
-export const isOrderItemForSeat = (item: CartTicket, seat: string): boolean => {
+/** Checks whether an order item is for the given seat (or for an order without seats, when seat is NO_SEAT). */
+const isOrderItemForSeat = (item: CartTicket, seat: string): boolean => {
 	const isSameSeat = item?.seating === seat;
 	const hasNoSeating = !item?.seating;
 	const isNoSeatSelected = isNoSeatPlaceholder(seat);

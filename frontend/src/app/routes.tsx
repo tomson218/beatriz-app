@@ -22,7 +22,7 @@ import AdminPanel from '@/features/admin/pages/AdminPanel/AdminPanel.tsx';
 import Blocks from '@/features/tickets/pages/Blocks/Blocks.tsx';
 import TicketChoice from '@/features/tickets/pages/TicketChoice/TicketChoice.tsx';
 
-/** App routes; `Router.tsx` mounts them in a browser router (integration tests do the same). */
+/** App routes; `Router.tsx` mounts them in a browser router. */
 export const routes: RouteObject[] = [
 	{ path: '/', element: <Login /> },
 	{ path: '/register', element: <Register /> },

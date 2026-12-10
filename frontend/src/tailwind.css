@@ -1,7 +1,7 @@
 /*
- * Tailwind jest używany WYŁĄCZNIE przez komponenty shadcn/ui (components/ui).
- * Cały CSS z tego pliku trafia do warstwy `tailwind` (patrz postcss.config.js), więc style modułowe
- * i index.css (poza warstwami) zawsze mają pierwszeństwo.
+ * Tailwind is used ONLY by the shadcn/ui components (components/ui).
+ * All CSS from this file goes into the `tailwind` cascade layer (see postcss.config.js), so CSS module styles
+ * and index.css (outside any layer) always win.
  */
 @tailwind base;
 @tailwind components;

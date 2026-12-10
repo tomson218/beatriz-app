@@ -14,7 +14,7 @@ const instance = axios.create({ baseURL: API_URL, withCredentials: true });
 const isRefreshTokenRequest = (url?: string): boolean => url?.includes(REFRESH_TOKEN_PATH) ?? false;
 
 /** Gets a new access token with the refresh-token cookie and stores it; null when the server gives none. */
-export const refreshAccessToken = async (): Promise<string | null> => {
+const refreshAccessToken = async (): Promise<string | null> => {
 	const response = await instance.post(REFRESH_TOKEN_PATH);
 	const accessToken: string | undefined = response.data?.data?.accessToken;
 

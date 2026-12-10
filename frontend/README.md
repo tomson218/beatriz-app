@@ -18,7 +18,8 @@ How the frontend fits into the whole app is described in the [main README](../RE
 -   **My tickets** (upcoming / all) with a QR code on each ticket, and the **order history** with order statuses
 -   **User profile** and editing your own details
 -   **Admin panel** (shown to admins in the navbar): add an event (image, sectors and prices per ticket type), and approve or reject pending offline payments
--   **FAQ** page, toast notifications, loading and error states
+-   **FAQ chatbot** on every page: a Google Dialogflow agent answers common questions in a chat window (see [FAQ chatbot](#faq-chatbot-dialogflow))
+-   **FAQ** page with the common questions as an accordion, toast notifications, loading and error states
 
 ## Tools
 
@@ -63,12 +64,13 @@ How the frontend fits into the whole app is described in the [main README](../RE
 | MUI (`Divider`) + Emotion | 6.5        | Divider in the login layout (Emotion is MUI's styling engine)                                          |
 | NextUI (`Divider`)        | 2.2        | Divider in forum posts                                                                                 |
 
-### Social login
+### Social login and FAQ chatbot
 
-| Tool                              | Version | Used for              |
-| --------------------------------- | ------- | --------------------- |
-| @react-oauth/google               | 0.12    | Sign in with Google   |
-| @greatsumini/react-facebook-login | 3.4     | Sign in with Facebook |
+| Tool                              | Version | Used for                                                             |
+| --------------------------------- | ------- | -------------------------------------------------------------------- |
+| @react-oauth/google               | 0.12    | Sign in with Google                                                  |
+| @greatsumini/react-facebook-login | 3.4     | Sign in with Facebook                                                |
+| Dialogflow Messenger              | —       | FAQ chatbot widget (Google Dialogflow agent), loaded in `index.html` |
 
 ### Testing
 
@@ -90,7 +92,7 @@ How the frontend fits into the whole app is described in the [main README](../RE
 | eslint-plugin-react-hooks, eslint-plugin-react-refresh | —       | Rules of hooks, Fast Refresh-safe exports |
 | Prettier                                               | 3.3     | Formatting (root config)                  |
 
-`package.json` also lists packages that the code no longer imports: `@fortawesome/*`, `@headlessui/react`, `@nextui-org/react`, `@nextui-org/card`, `react-chartjs-2`, `react-toastify`, `react-facebook-login`, `reactjs-social-login`, `postcss-modules`, `postcss-simple-vars`, `npkill` and `@types/react-query`. They can be removed.
+Unused files, exports and dependencies are checked with [Knip](https://knip.dev) from the project root (`npm run knip`, config in `knip.json`).
 
 ## Quick Start
 
@@ -148,6 +150,21 @@ npm run preview                # serve the build locally
 
 Conventions: [`ai-docs/frontend-conventions.md`](../ai-docs/frontend-conventions.md).
 
+## FAQ chatbot (Dialogflow)
+
+The app has two places with answers to common questions:
+
+-   **Chatbot**: an agent built in [Google Dialogflow](https://cloud.google.com/dialogflow) answers questions in Polish in a chat window. The window is a floating button in the bottom-right corner of every page.
+-   **FAQ page** (`/faq`): a fixed list of questions and answers (`FAQ_ITEMS` from `@beatriz/shared/constants/faq`), shown as an accordion.
+
+The chatbot is added in `index.html` with **Dialogflow Messenger**, Google's ready-made chat widget, so it needs no React code and no backend endpoint:
+
+-   the `bootstrap.js` script from `gstatic.com` registers the `<df-messenger>` element;
+-   `<df-messenger>` sets the agent (`agent-id`), the window title (`chat-title`) and the language (`language-code="pl"`);
+-   the `--df-messenger-*` CSS variables in `index.html` set the widget colours.
+
+The questions and answers themselves (intents and training phrases) live in the Dialogflow agent in the Google Cloud console, not in this repository. To use a different agent, change `agent-id` in `index.html`.
+
 ## Structure
 
 ```text
@@ -178,9 +195,8 @@ frontend/src/
 
 frontend/tests/
 ├── setup.ts            # jest-dom, MSW server, browser API stubs
-├── helpers/            # render, renderApp, renderQueryHook, MSW server
-├── unit/               # Unit tests, mirroring src/
-└── integration/        # Whole-app flows with the real routes
+├── helpers/            # render, renderQueryHook, MSW server
+└── unit/               # Unit tests, mirroring src/
 ```
 
 ## Routing
@@ -218,34 +234,31 @@ npm run test:coverage         # with coverage (HTML in coverage/index.html)
 npm run --silent test:quiet   # failures only + a summary line
 ```
 
-| Type           | Location                                 | What is tested                                                                                                                                                           |  Files |   Tests |
-| -------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -----: | ------: |
-| Unit           | `tests/unit/**/utils/`                   | Pure functions: event filters, seats, sectors, ticket naming, order helpers, dates, sessionStorage                                                                       |     11 |      88 |
-| Unit           | `tests/unit/**/api/`                     | The Axios client (Bearer token, refresh after a `401`) and the TanStack Query hooks against MSW                                                                          |     12 |      59 |
-| Unit           | `tests/unit/**/pages/`, `**/components/` | Pages and components rendered with all providers: Login, ProtectedRoutes, AddEvent, DiscountCodeForm, Hall, Seats, OrderSummary                                          |      7 |      32 |
-| **Unit total** |                                          |                                                                                                                                                                          | **30** | **179** |
-| Integration    | `tests/integration/`                     | The whole app with the real routes: login, logout and token refresh; favourites; the full purchase (seats, discount code, offline payment, Stripe checkout, taken seats) |      3 |      13 |
-| **Total**      |                                          |                                                                                                                                                                          | **33** | **192** |
+| Type      | Location                                 | What is tested                                                                                                                  |  Files |   Tests |
+| --------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | -----: | ------: |
+| Unit      | `tests/unit/**/utils/`                   | Pure functions: event filters, seats, sectors, ticket naming, order helpers, dates, sessionStorage                              |     11 |      88 |
+| Unit      | `tests/unit/**/api/`                     | The Axios client (Bearer token, refresh after a `401`) and the TanStack Query hooks against MSW                                 |     12 |      59 |
+| Unit      | `tests/unit/**/pages/`, `**/components/` | Pages and components rendered with all providers: Login, ProtectedRoutes, AddEvent, DiscountCodeForm, Hall, Seats, OrderSummary |      7 |      32 |
+| **Total** |                                          |                                                                                                                                 | **30** | **179** |
 
-Helpers live in `tests/helpers/`: `render` (one component with all providers), `renderApp` (the whole app at a given URL), `renderQueryHook` (one TanStack Query hook) and the MSW `server`. Each test registers its own handlers, and an unhandled request fails the test, so no backend is needed. Environment variables for tests live in `.env.test` (fake values, committed). Each test computes a `result` and compares it with an `expected` value. Testing guide: [`ai-docs/frontend-testing.md`](../ai-docs/frontend-testing.md).
+All tests are unit tests; there are no integration or end-to-end tests. Helpers live in `tests/helpers/`: `render` (one component or page with all providers), `renderQueryHook` (one TanStack Query hook) and the MSW `server`. Each test registers its own handlers, and an unhandled request fails the test, so no backend is needed. Environment variables for tests live in `.env.test` (fake values, committed). Each test computes a `result` and compares it with an `expected` value. Testing guide: [`ai-docs/frontend-testing.md`](../ai-docs/frontend-testing.md).
 
 ### Coverage
 
-Results of `npm run test:coverage` (December 2026, 192 tests). `main.tsx` and the generated shadcn components in `shared/components/ui` are excluded.
+Results of `npm run test:coverage` (December 2026, 179 tests). `main.tsx` and the generated shadcn components in `shared/components/ui` are excluded.
 
-| Area                     |     Lines | Notes                                                                                                   |
-| ------------------------ | --------: | ------------------------------------------------------------------------------------------------------- |
-| **Total**                | **81.3%** | 2,504 / 3,081 lines; branches 89.7%, functions 84.1%                                                    |
-| `shared/`                |       97% | API client, query keys, utils                                                                           |
-| `features/discountCodes` |      100% |                                                                                                         |
-| `features/events`        |       95% | List, filters, details, favourites, adding events                                                       |
-| `features/auth`          |       83% | Login, protected routes, social login; `Register` not tested yet                                        |
-| `app/`                   |       83% | Routes, navbar, layout                                                                                  |
-| `features/orders`        |       82% | Summary, order history, cart; `PendingOrders` (admin) and the `Success` / `Cancel` pages not tested yet |
-| `features/tickets`       |       79% | Hall, zones, seats, ticket types; `TicketCard` not tested yet                                           |
-| `features/posts`         |       46% | API hooks and utils; the `Forum` page not tested yet                                                    |
-| `features/users`         |       43% | API hooks; the profile pages not tested yet                                                             |
-| `features/admin`, `faq`  | 35% / 19% | Not tested yet                                                                                          |
+| Area                     |     Lines | Notes                                                                                                |
+| ------------------------ | --------: | ---------------------------------------------------------------------------------------------------- |
+| **Total**                | **49.6%** | 1,527 / 3,081 lines; branches 84.9%, functions 76.0%                                                 |
+| `features/discountCodes` |      100% | Form and API hook                                                                                    |
+| `shared/`                |       88% | API client (token, refresh after a `401`), query keys, utils                                         |
+| `features/auth`          |       79% | Login, protected routes, API hooks, utils; `Register` not tested yet                                 |
+| `features/orders`        |       45% | Summary, context, API hooks, utils; order history, payment result and `PendingOrders` not tested yet |
+| `features/tickets`       |       45% | Hall, seats, API hooks, utils; `Blocks`, `TicketChoice`, `Tickets` not tested yet                    |
+| `features/events`        |       45% | Adding events, API hooks, utils; `Home`, `EventDetails`, favourites page not tested yet              |
+| `features/posts`         |       33% | API hooks and utils; the `Forum` page not tested yet                                                 |
+| `features/users`         |       25% | API hooks; the profile pages not tested yet                                                          |
+| `app/`, `admin`, `faq`   |        0% | Router, navbar, layout and simple pages; not unit tested                                             |
 
 ## Ticket Purchase Process — Step by Step
 

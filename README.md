@@ -50,20 +50,21 @@ The whole project is written in **TypeScript** and organised as an **npm workspa
 -   REST API documented with Swagger UI, where every endpoint can be called from the browser
 -   Security middleware: Helmet headers, a CORS allow-list, rate limiting on the auth endpoints
 -   One JSON error format for every error (`{ status, message }`)
--   FAQ page; the UI is in Polish
+-   **FAQ chatbot**: a Google Dialogflow agent answers common questions in a chat window on every page (Dialogflow Messenger)
+-   FAQ page with the most common questions as an accordion; the UI is in Polish
 
 ## Main Tools
 
-| Area         | Tools                                                                               |
-| ------------ | ----------------------------------------------------------------------------------- |
-| Language     | TypeScript 5 (backend run natively by Node.js 22.18+, with no build step)           |
-| Backend      | Express 4, Mongoose 8 / MongoDB, JSON Web Tokens, Swagger (OpenAPI)                 |
-| Frontend     | React 18, Vite 5, React Router 6, TanStack Query 5, React Hook Form, Axios          |
-| UI           | Tailwind CSS 3, shadcn/ui (Radix UI), CSS Modules                                   |
-| Integrations | Stripe Checkout and webhooks, Google and Facebook login, Nodemailer (Gmail), PDFKit |
-| Testing      | Vitest 2, Testing Library, MSW 2, Supertest, V8 coverage                            |
-| Code quality | ESLint, Prettier, `tsc` type checks                                                 |
-| Repository   | npm workspaces (`backend`, `frontend`, `shared`)                                    |
+| Area         | Tools                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------- |
+| Language     | TypeScript 5 (backend run natively by Node.js 22.18+, with no build step)                                     |
+| Backend      | Express 4, Mongoose 8 / MongoDB, JSON Web Tokens, Swagger (OpenAPI)                                           |
+| Frontend     | React 18, Vite 5, React Router 6, TanStack Query 5, React Hook Form, Axios                                    |
+| UI           | Tailwind CSS 3, shadcn/ui (Radix UI), CSS Modules                                                             |
+| Integrations | Stripe Checkout and webhooks, Google and Facebook login, Nodemailer (Gmail), PDFKit, Dialogflow (FAQ chatbot) |
+| Testing      | Vitest 2 (unit tests), Testing Library, MSW 2, V8 coverage                                                    |
+| Code quality | ESLint, Prettier, `tsc` type checks, Knip (unused files and dependencies)                                     |
+| Repository   | npm workspaces (`backend`, `frontend`, `shared`)                                                              |
 
 Full lists, with versions and what each tool is used for: [`backend/README.md`](./backend/README.md#tools) and [`frontend/README.md`](./frontend/README.md#tools).
 
@@ -72,34 +73,53 @@ Full lists, with versions and what each tool is used for: [`backend/README.md`](
 ### System overview
 
 ```mermaid
-flowchart LR
-    subgraph Browser
-        FE["React SPA<br/>(Vite, TanStack Query)"]
+flowchart TB
+    subgraph CLIENT["🖥️ Browser"]
+        FE["<b>React SPA</b><br/>React Router · TanStack Query · Axios"]
     end
 
-    subgraph Server["Node.js API (Express)"]
-        MW["Middleware<br/>helmet · cors · rate limit · auth"]
-        MOD["Domain modules<br/>routes → controller → service → model"]
-        JOB["Offline-order expiry job<br/>(every minute)"]
+    subgraph API["⚙️ Node.js API · Express"]
+        direction LR
+        MW["<b>Middleware</b><br/>helmet · CORS · rate limit<br/>protect · restrictTo"]
+        MOD["<b>Domain modules</b><br/>routes → controller →<br/>service → model"]
+        JOB["<b>Expiry job</b><br/>offline orders<br/>every minute"]
+        MW --> MOD
     end
 
-    SH[["@beatriz/shared<br/>types · schemas · enums"]]
-    DB[(MongoDB)]
-    STRIPE[Stripe Checkout]
-    MAIL[Gmail SMTP]
-    OAUTH[Google / Facebook]
+    SH{{"📦 <b>@beatriz/shared</b><br/>types · schemas · enums"}}
 
-    FE -- "REST /api/v2 (JSON, Bearer JWT)" --> MW --> MOD
+    subgraph INFRA["Data and external services"]
+        direction LR
+        DB[("🗄️ MongoDB")]
+        STRIPE["💳 Stripe Checkout"]
+        MAIL["✉️ Gmail SMTP"]
+        OAUTH["🔑 Google / Facebook"]
+        DF["💬 Dialogflow<br/>FAQ chatbot"]
+    end
+
+    FE == "REST /api/v2 · JSON · Bearer JWT" ==> MW
+    SH -. "same types" .- FE
+    SH -. "same types" .- MOD
     MOD -- Mongoose --> DB
-    JOB --> DB
-    MOD -- "create session" --> STRIPE
-    STRIPE -- "webhook checkout.session.completed" --> MOD
-    FE -- "redirect to pay" --> STRIPE
+    JOB -- Mongoose --> DB
+    MOD <-- "checkout session · signed webhook" --> STRIPE
     MOD -- "email + PDF tickets" --> MAIL
-    FE -- "login popup" --> OAUTH
-    MOD -- "Facebook Graph API" --> OAUTH
-    SH -.- FE
-    SH -.- MOD
+    MOD -- "verify login" --> OAUTH
+    FE -. "chat widget" .-> DF
+
+    classDef client fill:#dbeafe,stroke:#2563eb,color:#1e3a8a,stroke-width:2px
+    classDef api fill:#dcfce7,stroke:#16a34a,color:#14532d,stroke-width:2px
+    classDef shared fill:#fef9c3,stroke:#ca8a04,color:#713f12,stroke-width:2px
+    classDef data fill:#ede9fe,stroke:#7c3aed,color:#4c1d95,stroke-width:2px
+    classDef ext fill:#ffe4e6,stroke:#e11d48,color:#881337,stroke-width:2px
+    class FE client
+    class MW,MOD,JOB api
+    class SH shared
+    class DB data
+    class STRIPE,MAIL,OAUTH,DF ext
+    style CLIENT fill:transparent,stroke:#2563eb,stroke-dasharray:4 4
+    style API fill:transparent,stroke:#16a34a,stroke-dasharray:4 4
+    style INFRA fill:transparent,stroke:#94a3b8,stroke-dasharray:4 4
 ```
 
 The app has three parts:
@@ -123,14 +143,32 @@ Both sides import their data shapes from the same package, so a change to an ord
 
 Each domain (`auth`, `users`, `events`, `orders`, `tickets`, `posts`, `discountCodes`, `payments`, `webhooks`) is a folder in `backend/modules/` with the same files:
 
-```text
-routes      → URL, HTTP method, auth middleware (protect, restrictTo('admin'), restrictToSelfOr(...))
-controller  → thin: reads the request, calls the service, maps the result, sends { status: 'success', data }
-service     → business rules and database access (the code the unit tests target)
-model       → model('X', schema from @beatriz/shared)
-mapper      → document → DTO (what leaves the API)
-type        → module-only types
+```mermaid
+flowchart LR
+    REQ(["HTTP<br/>request"]) --> R["<b>routes</b><br/>URL · method<br/>protect · restrictTo"]
+    R --> C["<b>controller</b><br/>reads the request<br/>sends the response"]
+    C --> S["<b>service</b><br/>business rules<br/>database access"]
+    S --> M["<b>model</b><br/>schema from<br/>@beatriz/shared"]
+    M --> DB[("MongoDB")]
+    C --> MAP["<b>mapper</b><br/>document → DTO"]
+    MAP --> RES(["{ status: 'success',<br/>data }"])
+
+    classDef layer fill:#dcfce7,stroke:#16a34a,color:#14532d,stroke-width:2px
+    classDef edge fill:#f1f5f9,stroke:#64748b,color:#0f172a
+    classDef data fill:#ede9fe,stroke:#7c3aed,color:#4c1d95,stroke-width:2px
+    class R,C,S,M,MAP layer
+    class REQ,RES edge
+    class DB data
 ```
+
+| File         | Role                                                                                     |
+| ------------ | ---------------------------------------------------------------------------------------- |
+| `routes`     | URL, HTTP method, auth middleware (`protect`, `restrictTo('admin')`, `restrictToSelfOr`) |
+| `controller` | Thin: reads the request, calls the service, maps the result, sends the response          |
+| `service`    | Business rules and database access (the code the unit tests target)                      |
+| `model`      | `model('X', schema)` with the schema from `@beatriz/shared`                              |
+| `mapper`     | Document → DTO (what leaves the API)                                                     |
+| `type`       | Module-only types                                                                        |
 
 Cross-cutting code sits around the modules:
 
@@ -153,15 +191,25 @@ Cross-cutting code sits around the modules:
 
 ```mermaid
 sequenceDiagram
-    participant FE as Frontend
+    autonumber
+    actor U as User
+    participant FE as Frontend (Axios)
     participant API as Backend
-    FE->>API: POST /auth/login (or /auth/google, /auth/facebook)
+    U->>FE: email + password (or Google / Facebook)
+    FE->>API: POST /auth/login
     API-->>FE: accessToken (JSON) + refreshToken (httpOnly cookie)
-    FE->>API: GET /events (Authorization: Bearer accessToken)
-    API-->>FE: 401 (access token expired)
-    FE->>API: POST /auth/refresh (cookie)
-    API-->>FE: new accessToken
-    FE->>API: repeats GET /events
+    Note over FE: accessToken kept in sessionStorage
+    FE->>API: GET /events · Authorization: Bearer accessToken
+    API-->>FE: 200 events
+    rect rgba(250, 204, 21, 0.15)
+        Note over FE,API: later, when the access token has expired
+        FE->>API: GET /events
+        API-->>FE: 401
+        FE->>API: POST /auth/refresh (cookie)
+        API-->>FE: new accessToken
+        FE->>API: GET /events (repeated once)
+        API-->>FE: 200 events
+    end
 ```
 
 On the backend, `protect` checks the token and loads the user, `restrictTo(...roles)` checks the role, and `restrictToSelfOr(...roles)` allows the owner of a resource or one of the given roles. For Google logins the backend reads the email from the Google ID token (decoded with `jwt-decode`). For Facebook logins it checks the access token against the Graph API.
@@ -170,27 +218,47 @@ On the backend, `protect` checks the token and loads the user, `restrictTo(...ro
 
 ```mermaid
 sequenceDiagram
-    participant U as User (frontend)
+    autonumber
+    actor U as User
+    participant FE as Frontend
     participant API as Backend
     participant S as Stripe
-    participant M as Email
-    U->>API: POST /checkout-sessions (cart)
-    API->>API: validate seats, prices and discount code
+    participant M as Gmail
+    U->>FE: "Zapłać teraz" (Pay now)
+    FE->>API: POST /checkout-sessions (cart)
+    Note right of API: validate seats, prices,<br/>discount code
     API->>S: create Checkout session
-    API-->>U: session URL
+    API-->>FE: session URL
+    FE->>S: redirect
     U->>S: pays by card
-    S->>API: webhook checkout.session.completed (signed)
-    API->>API: create Order + Tickets, mark discount code used, clear cart
-    API->>M: confirmation email with PDF tickets
-    S-->>U: redirect to /success
+    rect rgba(34, 197, 94, 0.12)
+        Note over S,API: finalised on the server, signature checked
+        S->>API: webhook checkout.session.completed
+        Note right of API: create Order + Tickets<br/>mark code used · clear cart
+        API->>M: confirmation email with PDF tickets
+    end
+    S-->>FE: redirect to /success
 ```
 
-An **offline** order (`POST /orders`) is saved at once as `pending`, and its tickets reserve the seats. The order then ends in one of three ways:
+An **offline** order (`POST /orders`) is saved at once as `pending`, and its tickets reserve the seats. It then ends in one of three states:
 
-```text
-pending ──(admin approves)──────► paid      tickets active, email with PDF sent
-pending ──(admin rejects)───────► rejected  tickets removed, seats free again
-pending ──(48 h, expiry job)─────► expired   tickets removed, seats free again
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> pending: POST /orders, seats reserved
+    pending --> paid: admin approves
+    pending --> rejected: admin rejects
+    pending --> expired: unpaid after 48 h (expiry job)
+    paid --> [*]: tickets active, email with PDF
+    rejected --> [*]: tickets removed
+    expired --> [*]: tickets removed
+
+    classDef wait fill:#fef9c3,stroke:#ca8a04,color:#713f12
+    classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef bad fill:#ffe4e6,stroke:#e11d48,color:#881337
+    class pending wait
+    class paid ok
+    class rejected,expired bad
 ```
 
 The same checkout validation (`utils/checkout.ts`) runs for both payment methods, so prices, seats and discount codes cannot be changed from the client.
@@ -203,7 +271,7 @@ beatriz-app/
 │   ├── modules/        # Domain modules (routes, controller, service, model, mapper, type)
 │   ├── shared/         # Middleware (auth, errors, ObjectId validation)
 │   ├── utils/          # Pure helpers (checkout, discounts, JWT, PDF, email)
-│   ├── tests/          # unit/, integration/, helpers/
+│   ├── tests/          # unit/, helpers/
 │   ├── app.ts          # Express app
 │   ├── index.ts        # Entry point (DB connection, job, server)
 │   └── swagger.ts      # OpenAPI spec
@@ -211,42 +279,41 @@ beatriz-app/
 │   ├── src/app/        # Providers, routes, layout
 │   ├── src/features/   # Features mirroring the backend modules
 │   ├── src/shared/     # API client, UI components, utils
-│   └── tests/          # unit/, integration/, helpers/
+│   └── tests/          # unit/, helpers/
 ├── shared/             # @beatriz/shared: types, schemas, enums, constants
 ├── ai-docs/            # Coding conventions and testing guides
 ├── scripts/            # Quiet Vitest reporter
+├── knip.json           # Knip config (unused files, exports and dependencies)
 └── vitest.workspace.ts # Runs the backend and frontend tests from the root
 ```
 
 ## Tests and Coverage
 
-All tests use **Vitest**. The backend and the frontend each have their own config, and `vitest.workspace.ts` runs both from the root.
+The project has **unit tests only**, all on **Vitest**. The backend and the frontend each have their own config, and `vitest.workspace.ts` runs both from the root. No test needs a database, a running server or network access: Mongoose models, Stripe and email are mocked on the backend, and the API is mocked with MSW on the frontend.
 
-| Part      | Test type   | What is tested                                                                                  |  Files |   Tests |
-| --------- | ----------- | ----------------------------------------------------------------------------------------------- | -----: | ------: |
-| Backend   | Unit        | Services (Mongoose models mocked), utils, mappers, middleware, webhook controller, Swagger spec |     19 |     325 |
-| Backend   | Integration | The real Express app through Supertest: middleware chain, routing, JSON error responses         |      1 |       6 |
-| Frontend  | Unit        | Utils, the API client, TanStack Query hooks, components and pages (Testing Library + MSW)       |     30 |     179 |
-| Frontend  | Integration | The whole app with the router: login and token refresh, favourites, the full ticket purchase    |      3 |      13 |
-| **Total** |             |                                                                                                 | **53** | **523** |
+| Part      | What is tested                                                                                                 |  Files |   Tests |
+| --------- | -------------------------------------------------------------------------------------------------------------- | -----: | ------: |
+| Backend   | Services (Mongoose models mocked), utils, mappers, the error handler, the webhook controller, the Swagger spec |     19 |     325 |
+| Frontend  | Utils, the API client, TanStack Query hooks, components and pages (Testing Library + user-event + MSW)         |     30 |     179 |
+| **Total** |                                                                                                                | **49** | **504** |
 
 Coverage (V8, `npm run test:coverage`, December 2026):
 
 | Scope             |                     Lines |  Branches | Functions |
 | ----------------- | ------------------------: | --------: | --------: |
-| Backend           |     71.4% (1,327 / 1,858) |     96.3% |     73.8% |
-| Frontend          |     81.3% (2,504 / 3,081) |     89.7% |     84.1% |
-| **Whole project** | **77.6% (3,831 / 4,939)** | **92.6%** | **80.0%** |
+| Backend           |     55.8% (1,036 / 1,858) |     90.7% |     79.7% |
+| Frontend          |     49.6% (1,527 / 3,081) |     84.9% |     76.0% |
+| **Whole project** | **51.9% (2,563 / 4,939)** | **87.9%** | **77.5%** |
 
-The whole-project numbers are the sum of both reports. The business logic is fully covered: every backend service and mapper is at 100%, the backend `utils/` at 91%, and the frontend `shared/` code at 97%. The gaps are the backend controllers (15%; they only pass data between the router and the services) and a few frontend pages without tests yet (forum, profile, FAQ, the admin tab for pending orders). The `shared/` package has no tests of its own: its schemas and types are exercised through the backend and frontend tests and checked by `tsc`.
+The whole-project numbers are the sum of both reports. The business logic is fully covered: every backend service and mapper is at 100%, and so are the price, discount, checkout, JWT and PDF helpers; the frontend `shared/` code (API client, utils) is at 88% and the discount code feature at 100%. The low line numbers come from code that only wiring or a browser reaches: on the backend the Express controllers, routes and `app.ts`; on the frontend the pages that have no unit tests yet (forum, profile, FAQ, admin panel) and the router and layout. The `shared/` package has no tests of its own: its schemas and types are exercised through the backend and frontend tests and checked by `tsc`.
 
 Details for each part: [`backend/README.md`](./backend/README.md#tests) and [`frontend/README.md`](./frontend/README.md#tests).
 
 ```bash
 npm test                         # all tests (backend + frontend)
 npm run test:coverage            # coverage reports (HTML in backend/coverage/ and frontend/coverage/)
-npm run --silent test:quiet      # failures only + one summary line, e.g. "OK: 523 passed (53 files)"
-npx vitest run frontend/tests/integration   # one folder (or one file; add -t "<name>" for one test)
+npm run --silent test:quiet      # failures only + one summary line, e.g. "OK: 504 passed (49 files)"
+npx vitest run frontend/tests/unit/features/orders   # one folder (or one file; add -t "<name>" for one test)
 ```
 
 ## Quick Start
@@ -308,47 +375,54 @@ npm run --silent typecheck:quiet   # tsc for frontend + shared, errors only
 npm run build:frontend             # production build of the frontend
 npm run format                     # Prettier (format:check to only check)
 cd backend && npm run lint         # ESLint (same in frontend/)
+npm run knip                       # Knip: unused files, exports and dependencies
 ```
 
 ## Screenshots
+
+### Sign in
+
+|                                              Login                                               |                                Sign-up                                 |
+| :----------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------: |
+| <img src="screenshots/01-login.jpg" width="420" alt="Login page with Google and Facebook login"> | <img src="screenshots/02-register.jpg" width="420" alt="Sign-up page"> |
 
 ### Events
 
 |                                        Home page                                        |                                Event details                                 |
 | :-------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------: |
-| <img src="screenshots/01-home.jpg" width="420" alt="Home page with the list of events"> | <img src="screenshots/02-event-details.jpg" width="420" alt="Event details"> |
+| <img src="screenshots/03-home.jpg" width="420" alt="Home page with the list of events"> | <img src="screenshots/04-event-details.jpg" width="420" alt="Event details"> |
 
 ### Buying tickets
 
 |                                       1. Choose a sector                                       |                                     2. Sector A selected                                      |
 | :--------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------: |
-| <img src="screenshots/03-checkout-choose-sector.jpg" width="420" alt="Choosing a hall sector"> | <img src="screenshots/04-checkout-sector-a-selected.jpg" width="420" alt="Sector A selected"> |
+| <img src="screenshots/05-checkout-choose-sector.jpg" width="420" alt="Choosing a hall sector"> | <img src="screenshots/06-checkout-sector-a-selected.jpg" width="420" alt="Sector A selected"> |
 
 |                                   3. Choose a zone                                    |                                      4. Blue zone selected                                      |
 | :-----------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------------: |
-| <img src="screenshots/05-checkout-choose-zone.jpg" width="420" alt="Choosing a zone"> | <img src="screenshots/06-checkout-blue-zone-selected.jpg" width="420" alt="Blue zone selected"> |
+| <img src="screenshots/07-checkout-choose-zone.jpg" width="420" alt="Choosing a zone"> | <img src="screenshots/08-checkout-blue-zone-selected.jpg" width="420" alt="Blue zone selected"> |
 
 |                                    5. Choose seats                                    |                                      6. Seats 1 and 2 selected                                      |
 | :-----------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------: |
-| <img src="screenshots/07-checkout-choose-seats.jpg" width="420" alt="Choosing seats"> | <img src="screenshots/08-checkout-seats-1-2-selected.jpg" width="420" alt="Seats 1 and 2 selected"> |
+| <img src="screenshots/09-checkout-choose-seats.jpg" width="420" alt="Choosing seats"> | <img src="screenshots/10-checkout-seats-1-2-selected.jpg" width="420" alt="Seats 1 and 2 selected"> |
 
 |                                         7. Go to tickets                                          |                                       8. Choose ticket types                                        |
 | :-----------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------: |
-| <img src="screenshots/09-checkout-go-to-tickets.jpg" width="420" alt="Going to ticket selection"> | <img src="screenshots/10-checkout-choose-ticket-types.jpg" width="420" alt="Choosing ticket types"> |
+| <img src="screenshots/11-checkout-go-to-tickets.jpg" width="420" alt="Going to ticket selection"> | <img src="screenshots/12-checkout-choose-ticket-types.jpg" width="420" alt="Choosing ticket types"> |
 
 |                                   9. Order summary                                    |     |
 | :-----------------------------------------------------------------------------------: | :-: |
-| <img src="screenshots/11-checkout-order-summary.jpg" width="420" alt="Order summary"> |     |
+| <img src="screenshots/13-checkout-order-summary.jpg" width="420" alt="Order summary"> |     |
 
 ### User account
 
 |                                  Favourites                                  |                                  Tickets                                   |
 | :--------------------------------------------------------------------------: | :------------------------------------------------------------------------: |
-| <img src="screenshots/12-favourites.jpg" width="420" alt="Favourite events"> | <img src="screenshots/13-tickets.jpg" width="420" alt="Purchased tickets"> |
+| <img src="screenshots/14-favourites.jpg" width="420" alt="Favourite events"> | <img src="screenshots/15-tickets.jpg" width="420" alt="Purchased tickets"> |
 
 |                                Order history                                 |     |
 | :--------------------------------------------------------------------------: | :-: |
-| <img src="screenshots/14-order-history.jpg" width="420" alt="Order history"> |     |
+| <img src="screenshots/16-order-history.jpg" width="420" alt="Order history"> |     |
 
 ---
 

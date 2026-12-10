@@ -80,7 +80,6 @@ How the backend fits into the whole app is described in the [main README](../REA
 | ------------------- | ------- | ------------------------------------------------------------------------ |
 | Vitest              | 2.1     | Test runner, assertions, `vi.mock` for Mongoose models, Stripe and email |
 | @vitest/coverage-v8 | 2.1     | Coverage (text, HTML and lcov reports)                                   |
-| Supertest           | 7.3     | Integration tests through the real Express app                           |
 
 ### Code quality
 
@@ -89,7 +88,7 @@ How the backend fits into the whole app is described in the [main README](../REA
 | ESLint + @typescript-eslint | 8.57    | Linting (`npm run lint`)                                 |
 | Prettier                    | 3.3     | Formatting (tabs, width 120, single quotes); root config |
 
-`package.json` also lists packages that the code no longer imports: the `@babel/*` packages, `react`, `react-dom`, `@react-pdf/renderer`, `body-parser`, `dotenv`, `express-session`, `mongoose-timestamp`, `path` and `mongodb-memory-server`. They are left over from earlier versions and can be removed.
+Unused files, exports and dependencies are checked with [Knip](https://knip.dev) from the project root (`npm run knip`, config in `knip.json`).
 
 ## Quick Start
 
@@ -166,8 +165,7 @@ backend/
 ├── scripts/            # One-off scripts (database migrations)
 ├── tests/
 │   ├── helpers/        # mockQuery, catchError / catchAsyncError
-│   ├── unit/           # Unit tests, mirroring the source layout
-│   └── integration/    # Tests through the real Express app (Supertest)
+│   └── unit/           # Unit tests, mirroring the source layout
 ├── app.ts              # Express app (middleware and routers)
 ├── index.ts            # Entry point (DB connection, expiry job, server start)
 ├── swagger.ts          # OpenAPI spec
@@ -292,30 +290,27 @@ npm run --silent test:quiet   # failures only + a summary line
 npm run lint           # ESLint
 ```
 
-| Type           | Location                                           | What is tested                                                                                                 |  Files |   Tests |
-| -------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | -----: | ------: |
-| Unit           | `tests/unit/utils/`                                | Pure functions: prices and discounts, checkout validation, JWT tokens, Facebook auth, PDF, formatting          |      7 |     136 |
-| Unit           | `tests/unit/modules/<module>/*.service.test.ts`    | Service logic; Mongoose models, Stripe and email are mocked (`vi.mock`), so no database is needed              |      8 |     156 |
-| Unit           | `tests/unit/modules/` (others)                     | Mappers (document → DTO) and the Stripe webhook controller                                                     |      2 |      14 |
-| Unit           | `tests/unit/shared/`, `tests/unit/swagger.test.ts` | The error handler, and the Swagger spec (examples for bodies, the token on protected endpoints)                |      2 |      19 |
-| **Unit total** |                                                    |                                                                                                                | **19** | **325** |
-| Integration    | `tests/integration/`                               | Requests through the real Express app (Supertest): 404, invalid JSON, missing token, CORS, no HTML error pages |      1 |       6 |
-| **Total**      |                                                    |                                                                                                                | **20** | **331** |
+| Type      | Location                                           | What is tested                                                                                        |  Files |   Tests |
+| --------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | -----: | ------: |
+| Unit      | `tests/unit/utils/`                                | Pure functions: prices and discounts, checkout validation, JWT tokens, Facebook auth, PDF, formatting |      7 |     136 |
+| Unit      | `tests/unit/modules/<module>/*.service.test.ts`    | Service logic; Mongoose models, Stripe and email are mocked (`vi.mock`), so no database is needed     |      8 |     156 |
+| Unit      | `tests/unit/modules/` (others)                     | Mappers (document → DTO) and the Stripe webhook controller                                            |      2 |      14 |
+| Unit      | `tests/unit/shared/`, `tests/unit/swagger.test.ts` | The error handler, and the Swagger spec (examples for bodies, the token on protected endpoints)       |      2 |      19 |
+| **Total** |                                                    |                                                                                                       | **19** | **325** |
 
-Each test computes a `result` and compares it with an `expected` value. Errors are captured with `catchError` / `catchAsyncError` from `tests/helpers/catchError.ts`, and Mongoose query chains are mocked with `mockQuery`. Environment variables for tests live in `.env.test` (fake values, committed). `vitest.config.ts` reads only that file, so tests never see the real secrets from `.env.local`. Testing guide: [`ai-docs/backend-testing.md`](../ai-docs/backend-testing.md).
+All tests are unit tests; there are no integration or end-to-end tests. Each test computes a `result` and compares it with an `expected` value. Errors are captured with `catchError` / `catchAsyncError` from `tests/helpers/catchError.ts`, and Mongoose query chains are mocked with `mockQuery`. Environment variables for tests live in `.env.test` (fake values, committed). `vitest.config.ts` reads only that file, so tests never see the real secrets from `.env.local`. Testing guide: [`ai-docs/backend-testing.md`](../ai-docs/backend-testing.md).
 
 ### Coverage
 
-Results of `npm run test:coverage` (December 2026, 331 tests):
+Results of `npm run test:coverage` (December 2026, 325 tests):
 
-| Area                                  |     Lines | Notes                                                                                                                              |
-| ------------------------------------- | --------: | ---------------------------------------------------------------------------------------------------------------------------------- |
-| **Total**                             | **71.4%** | 1,327 / 1,858 lines; branches 96.3%, functions 73.8%                                                                               |
-| `modules/*/*.service.ts`              |      100% | Every service, including payments, offline orders and expiry                                                                       |
-| `modules/*/*.mapper.ts`               |      100% |                                                                                                                                    |
-| `modules/*/*.routes.ts`, `*.model.ts` |      100% | Loaded by the integration tests                                                                                                    |
-| `app.ts`                              |       94% | Covered by the integration tests                                                                                                   |
-| `utils/`                              |       91% | 100% for prices, discounts, checkout, JWT, Facebook auth, PDF; `email.ts` (Nodemailer) and `images.ts` (Multer config) only partly |
-| `shared/middleware/`                  |       71% | Error handler 97%; `protect` / `restrictTo` and the ObjectId check only through the integration tests                              |
-| `modules/*/*.controller.ts`           |       15% | The Stripe webhook controller is 93%; the other controllers only pass data to the services and need more integration tests         |
-| `modules/orders/orders.job.ts`        |        0% | The `setInterval` wrapper; the expiry logic itself is tested in the orders service                                                 |
+| Area                                  |     Lines | Notes                                                                                                                             |
+| ------------------------------------- | --------: | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Total**                             | **55.8%** | 1,036 / 1,858 lines; branches 90.7%, functions 79.7%                                                                              |
+| `modules/*/*.service.ts`              |      100% | Every service, including payments, offline orders and expiry                                                                      |
+| `modules/*/*.mapper.ts`               |      100% |                                                                                                                                   |
+| `utils/`                              |       88% | 100% for prices, discounts, checkout, JWT, Facebook auth, PDF; `email.ts` (Nodemailer) and `images.ts` (Multer config) not tested |
+| `shared/middleware/`                  |       56% | Error handler 96%; `protect` / `restrictTo` and the ObjectId check not tested                                                     |
+| `modules/*/*.controller.ts`           |        5% | The Stripe webhook controller is 93%; the other controllers only pass data between the routes and the services                    |
+| `*.routes.ts`, `*.model.ts`, `app.ts` |        0% | Express and Mongoose wiring, with no logic of its own; unit tests call the services directly                                      |
+| `modules/orders/orders.job.ts`        |        0% | The `setInterval` wrapper; the expiry logic itself is tested in the orders service                                                |

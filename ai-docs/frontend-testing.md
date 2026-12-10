@@ -8,7 +8,6 @@ Use the quiet scripts: they print only failures and one summary line.
 
 ```bash
 npm run --silent test:quiet -- frontend/tests/unit/features/orders   # a folder or file (add -t "<test name>" for one test)
-npm run --silent test:quiet -- frontend/tests/integration            # integration tests
 npm run --silent typecheck:quiet                                     # tsc (frontend + shared), errors only
 ```
 
@@ -16,6 +15,7 @@ npm run --silent typecheck:quiet                                     # tsc (fron
 
 ## Conventions
 
+-   Unit tests only, in `frontend/tests/unit/`, mirroring `src/`. There are no integration or end-to-end tests.
 -   Compute `result`, compare it with `expected`.
 -   MSW runs with `onUnhandledRequest: 'error'`: each test registers its own handlers (`tests/helpers/server.ts`, `apiUrl()`), and any request without one fails the test.
 -   Query by role, label or text using the Polish UI text; wait with `findBy…`.
@@ -23,15 +23,13 @@ npm run --silent typecheck:quiet                                     # tsc (fron
 
 ## Kinds of tests
 
-| What                       | Where                                                                     | Helper                                                                                      |
-| -------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Pages and components       | `frontend/tests/unit/features/<feature>/{pages,components}/`              | `renderWithProviders` (`tests/helpers/render.tsx`); URL in `getByTestId('location')`        |
-| API hooks (TanStack Query) | `frontend/tests/unit/features/<feature>/api/{queries,mutations}.test.tsx` | `renderQueryHook` + `mockEndpoint` (`tests/helpers/renderQueryHook.tsx`)                    |
-| Utils                      | `frontend/tests/unit/…/utils/*.test.ts`                                   | none                                                                                        |
-| Flows across pages         | `frontend/tests/integration/`                                             | `renderApp` + `currentUrl` (`tests/helpers/renderApp.tsx`), `tests/integration/fixtures.ts` |
+| What                       | Where                                                                     | Helper                                                                               |
+| -------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Pages and components       | `frontend/tests/unit/features/<feature>/{pages,components}/`              | `renderWithProviders` (`tests/helpers/render.tsx`); URL in `getByTestId('location')` |
+| API hooks (TanStack Query) | `frontend/tests/unit/features/<feature>/api/{queries,mutations}.test.tsx` | `renderQueryHook` + `mockEndpoint` (`tests/helpers/renderQueryHook.tsx`)             |
+| Utils                      | `frontend/tests/unit/…/utils/*.test.ts`                                   | none                                                                                 |
 
 -   **API hooks**: `renderHook` in a fresh `QueryClient` (no retries). Mock toasts with `vi.mock('react-hot-toast', …)`; check invalidation with `queryClient.getQueryState(key)?.isInvalidated`. jsdom's `FormData` reaches MSW as `[object FormData]`: spy on the axios instance for multipart requests.
--   **Integration**: `renderApp(route)` mounts the real routes (`src/app/routes.tsx`) in a `BrowserRouter`, as in production (`createBrowserRouter` breaks in jsdom). Start with `seedLoggedInUser()` + `mockAppApi()` and give the `describe` `{ timeout: 20_000 }`.
 
 ## Environment
 

@@ -9,7 +9,7 @@ import type { ORDER_STATUSES } from '#enums/orderStatuses';
 import type { PAYMENT_METHODS } from '#enums/paymentMethods';
 import type { CreateCheckoutSessionRequest } from '#types/payments';
 
-/** `user`, `event` i `tickets[].event` to pola wirtualne: mają wartość tylko po `populate`. */
+/** `user`, `event` and `tickets[].event` are virtual fields: they have a value only after `populate`. */
 export type Order = Omit<InferSchemaType<typeof orderSchema>, 'tickets'> & {
 	_id: Types.ObjectId;
 	tickets: OrderTicket[];
@@ -20,7 +20,7 @@ export type Currency = (typeof CURRENCIES)[number];
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
-/** `seat` jest puste dla biletów bez numerowanego miejsca. */
+/** `seat` is empty for tickets without a numbered seat. */
 export interface Seating {
 	sector?: string | null;
 	block?: BlockType | null;
@@ -51,7 +51,7 @@ export interface CartTicket {
 
 export interface OrderDto extends Omit<Order, '_id'> {
 	_id: string;
-	/** Termin wpłaty: tylko dla zamówień offline czekających na wpłatę. */
+	/** Payment deadline: only for offline orders waiting for payment. */
 	expiresAt?: Date;
 }
 
@@ -70,10 +70,10 @@ export type OrderRequest = Pick<Order, 'totalAmount' | 'currency'> & {
 
 export type CreateOrderResponse = ItemResponse<'order', OrderDto>;
 
-/** Zamówienie opłacane poza systemem: bilety i kod rabatowy jak przy płatności online. */
+/** Order paid outside the system: tickets and discount code as for an online payment. */
 export type CreateOfflineOrderRequest = CreateCheckoutSessionRequest;
 
-/** Decyzja administratora o wpłacie offline. */
+/** The admin's decision on an offline payment. */
 export interface UpdateOrderStatusRequest {
 	status: Extract<OrderStatus, 'paid' | 'rejected'>;
 }

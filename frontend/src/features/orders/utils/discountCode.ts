@@ -1,6 +1,6 @@
 import type { CartTicket } from '@beatriz/shared/orders';
 
-/** Zwraca kod rabatowy zastosowany w koszyku. Ceny i rabat i tak wylicza serwer. */
+/** Returns the discount code applied to the cart. The server calculates the prices and the discount anyway. */
 export const getStoredDiscountCode = (): string | undefined => {
 	try {
 		const storedCode: unknown = JSON.parse(sessionStorage.getItem('code') ?? 'null');

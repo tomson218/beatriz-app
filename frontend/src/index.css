@@ -5,19 +5,19 @@
 }
 
 :root {
-	/* Tokeny szablonu: jedno źródło prawdy dla tła i układu wszystkich stron. */
+	/* Layout tokens: the single source of truth for the background and layout of every page. */
 	--page-background: #f5f5f5;
 	--surface-background: #fff;
 	--navbar-height: 50px;
 	--error-color: #f00;
 	--border-color: #ccc;
 
-	/* Kolory stanu miejsc (komponenty Seat/Sector oraz strona wyboru miejsc). */
+	/* Seat state colours (the Seat and Sector components and the seat selection page). */
 	--selected: #ff6347;
 	--occupied: #808080;
 	--free: #4caf50;
 
-	/* Alias zachowany dla starych odwołań; nowy kod używa --page-background. */
+	/* Alias kept for old references; new code uses --page-background. */
 	--primary-background: var(--page-background);
 }
 
@@ -63,7 +63,7 @@ a:not([class]) {
 	}
 }
 
-/* Nagłówek strony: używany przez moduły CSS przez `composes: page-title from global`. */
+/* Page heading: used by CSS modules through `composes: page-title from global`. */
 .page-title {
 	margin: 0;
 	font-size: 2rem;

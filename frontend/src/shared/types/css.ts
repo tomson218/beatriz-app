@@ -1,2 +1,2 @@
-/** Mapa klas z modułu CSS (`*.module.css`): nazwa klasy -> wygenerowana nazwa klasy. */
+/** Class map of a CSS module (`*.module.css`): class name -> generated class name. */
 export type CssModuleClasses = Record<string, string>;
