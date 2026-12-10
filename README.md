@@ -392,37 +392,51 @@ npm run knip                       # Knip: unused files, exports and dependencie
 | :-------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------: |
 | <img src="screenshots/03-home.jpg" width="420" alt="Home page with the list of events"> | <img src="screenshots/04-event-details.jpg" width="420" alt="Event details"> |
 
+|                                       Event forum                                        |     |
+| :--------------------------------------------------------------------------------------: | :-: |
+| <img src="screenshots/05-forum.jpg" width="420" alt="Event forum with posts from users"> |     |
+
 ### Buying tickets
 
 |                                       1. Choose a sector                                       |                                     2. Sector A selected                                      |
 | :--------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------: |
-| <img src="screenshots/05-checkout-choose-sector.jpg" width="420" alt="Choosing a hall sector"> | <img src="screenshots/06-checkout-sector-a-selected.jpg" width="420" alt="Sector A selected"> |
+| <img src="screenshots/06-checkout-choose-sector.jpg" width="420" alt="Choosing a hall sector"> | <img src="screenshots/07-checkout-sector-a-selected.jpg" width="420" alt="Sector A selected"> |
 
 |                                   3. Choose a zone                                    |                                      4. Blue zone selected                                      |
 | :-----------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------------: |
-| <img src="screenshots/07-checkout-choose-zone.jpg" width="420" alt="Choosing a zone"> | <img src="screenshots/08-checkout-blue-zone-selected.jpg" width="420" alt="Blue zone selected"> |
+| <img src="screenshots/08-checkout-choose-zone.jpg" width="420" alt="Choosing a zone"> | <img src="screenshots/09-checkout-blue-zone-selected.jpg" width="420" alt="Blue zone selected"> |
 
 |                                    5. Choose seats                                    |                                      6. Seats 1 and 2 selected                                      |
 | :-----------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------: |
-| <img src="screenshots/09-checkout-choose-seats.jpg" width="420" alt="Choosing seats"> | <img src="screenshots/10-checkout-seats-1-2-selected.jpg" width="420" alt="Seats 1 and 2 selected"> |
+| <img src="screenshots/10-checkout-choose-seats.jpg" width="420" alt="Choosing seats"> | <img src="screenshots/11-checkout-seats-1-2-selected.jpg" width="420" alt="Seats 1 and 2 selected"> |
 
 |                                         7. Go to tickets                                          |                                       8. Choose ticket types                                        |
 | :-----------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------: |
-| <img src="screenshots/11-checkout-go-to-tickets.jpg" width="420" alt="Going to ticket selection"> | <img src="screenshots/12-checkout-choose-ticket-types.jpg" width="420" alt="Choosing ticket types"> |
+| <img src="screenshots/12-checkout-go-to-tickets.jpg" width="420" alt="Going to ticket selection"> | <img src="screenshots/13-checkout-choose-ticket-types.jpg" width="420" alt="Choosing ticket types"> |
 
 |                                   9. Order summary                                    |     |
 | :-----------------------------------------------------------------------------------: | :-: |
-| <img src="screenshots/13-checkout-order-summary.jpg" width="420" alt="Order summary"> |     |
+| <img src="screenshots/14-checkout-order-summary.jpg" width="420" alt="Order summary"> |     |
 
 ### User account
 
 |                                  Favourites                                  |                                  Tickets                                   |
 | :--------------------------------------------------------------------------: | :------------------------------------------------------------------------: |
-| <img src="screenshots/14-favourites.jpg" width="420" alt="Favourite events"> | <img src="screenshots/15-tickets.jpg" width="420" alt="Purchased tickets"> |
+| <img src="screenshots/15-favourites.jpg" width="420" alt="Favourite events"> | <img src="screenshots/16-tickets.jpg" width="420" alt="Purchased tickets"> |
 
-|                                Order history                                 |     |
-| :--------------------------------------------------------------------------: | :-: |
-| <img src="screenshots/16-order-history.jpg" width="420" alt="Order history"> |     |
+|                                              Ticket details with QR code                                               |                                Order history                                 |
+| :--------------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------: |
+| <img src="screenshots/17-ticket-qr-code.jpg" width="420" alt="Ticket details window with the seat, price and QR code"> | <img src="screenshots/18-order-history.jpg" width="420" alt="Order history"> |
+
+|                                User profile                                |     |
+| :------------------------------------------------------------------------: | :-: |
+| <img src="screenshots/19-user-profile.jpg" width="420" alt="User profile"> |     |
+
+### Administration
+
+|                                                        Offline payments (admin panel)                                                         |     |
+| :-------------------------------------------------------------------------------------------------------------------------------------------: | :-: |
+| <img src="screenshots/20-admin-offline-payments.jpg" width="420" alt="Admin panel with a pending offline order and approve / reject buttons"> |     |
 
 ---
 
