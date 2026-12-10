@@ -691,7 +691,7 @@ const swaggerOptions = {
 
 export const swaggerSpec = swaggerJSDoc(swaggerOptions);
 
-export const swaggerDocs = (app: Express): void => {
+const swaggerDocs = (app: Express): void => {
 	app.use(
 		'/api-docs',
 		swaggerUi.serve,

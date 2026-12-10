@@ -1,7 +1,7 @@
 import type { FacebookLoginData, FacebookLoginRequest } from '@beatriz/shared/auth';
 
 /**
- * Sprawdza czy dane logowania przez Facebooka są kompletne (token i profil z identyfikatorami oraz e-mailem).
+ * Checks whether the Facebook login data is complete (the token, and the profile with its IDs and email).
  */
 export function isFacebookDataReady(data: FacebookLoginData): data is FacebookLoginRequest {
 	const { tokens, userProfile } = data;

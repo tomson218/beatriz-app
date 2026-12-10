@@ -1,8 +1,8 @@
 import type { CartTicket } from '#types/orders';
 
 /**
- * Serwer traktuje `products` wyłącznie jako listę tego, co klient chce kupić:
- * ceny z tego pola są ignorowane i wyliczane z bazy.
+ * The server treats `products` only as a list of what the client wants to buy:
+ * prices in this field are ignored and calculated from the database.
  */
 export interface CreateCheckoutSessionRequest {
 	products: CartTicket[];

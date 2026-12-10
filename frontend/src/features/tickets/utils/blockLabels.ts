@@ -1,4 +1,4 @@
-export const BLOCK_LABELS: Record<string, string> = {
+const BLOCK_LABELS: Record<string, string> = {
 	blue: 'Niebieska strefa',
 	green: 'Zielona strefa',
 	yellow: 'Żółta strefa',

@@ -4,7 +4,7 @@ Vitest, config in `backend/vitest.config.ts`. Step-by-step guide with examples: 
 
 ## Running
 
-Use the quiet scripts: they print only failures (test name, error, diff, line) and one summary line, e.g. `OK: 309 passed (25 files)`.
+Use the quiet scripts: they print only failures (test name, error, diff, line) and one summary line, e.g. `OK: 325 passed (19 files)`.
 
 ```bash
 npm run --silent test:quiet -- backend/tests/unit/utils/discounts.test.ts   # one file (add -t "<test name>" for one test)
@@ -15,7 +15,7 @@ The full output (`npm test`, `npm run test:coverage`) only when you need more de
 
 ## Conventions
 
--   Tests live in `backend/tests/unit/`, mirroring the source layout.
+-   Unit tests only, in `backend/tests/unit/`, mirroring the source layout. There are no integration or end-to-end tests.
 -   Compute `result`, compare it with `expected`.
 -   Services are tested with the Mongoose models mocked via `vi.mock`: no database, Stripe or email.
 -   Chained queries (`find().populate().sort()…`): `backend/tests/helpers/mockQuery.ts`.

@@ -11,7 +11,7 @@ Express + Mongoose API in `backend/`, ESM TypeScript run natively by Node 22.18+
 
 ## App wiring
 
--   `backend/app.ts` wires middleware and mounts routers under `/api/v2/*`. `backend/index.ts` connects to Mongo, starts the offline-order expiry job (`modules/orders/orders.job.ts`, every minute) and listens.
+-   `backend/app.ts` wires middleware and mounts routers under `/api/v2/*`. `backend/index.ts` connects to Mongo, starts the offline-order expiry job (`modules/orders/orders.job.ts`, every 60 minutes) and listens.
 -   The Stripe webhook route needs the raw body: `app.ts` skips `express.json` for `/api/v2/webhooks`.
 -   Every route is documented in `backend/swagger.ts` (body-taking endpoints need an example, protected ones declare bearer auth; a test enforces it).
 

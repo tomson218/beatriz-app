@@ -67,10 +67,6 @@ Test each query/mutation hook in `tests/unit/features/<feature>/api/queries.test
 -   Mutations: `act(() => hook.current.mutate(vars))`; `vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }))` to assert toasts; pass a pre-filled `queryClient` and check `getQueryState(key)?.isInvalidated`. Delayed `navigate` → `vi.useFakeTimers({ shouldAdvanceTime: true })` + `vi.advanceTimersByTime`.
 -   jsdom `FormData` bodies reach MSW as `[object FormData]`: spy on the axios instance instead.
 
-## Multi-page flows (integration)
-
-For a flow across pages (login → home → … → summary) write it in `frontend/tests/integration/` with `renderApp('/home')` from `tests/helpers/renderApp.tsx` (real routes, layout and `ProtectedRoutes`). Assert the URL with `currentUrl()` (there is no `location` test id there). Start from `seedLoggedInUser()` + `mockAppApi()` in `tests/integration/fixtures.ts`, then add the flow's own handlers. Give the `describe` a longer timeout (`{ timeout: 20_000 }`).
-
 ## Run
 
 ```bash

@@ -22,5 +22,5 @@ export interface ApplyDiscountCodeRequest {
 	totalPrice: number;
 }
 
-/** `discount` to ułamek od 0 do 1 (np. 0.2 = -20%). */
+/** `discount` is a fraction from 0 to 1 (e.g. 0.2 = -20%). */
 export type ApplyDiscountCodeResponse = ApiResponse<{ discount: number }>;

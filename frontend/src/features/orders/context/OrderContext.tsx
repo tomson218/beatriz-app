@@ -4,7 +4,7 @@ import { getItemSessionStorage, setItemSessionStorage } from '@/shared/utils/ses
 import { getOrderTotal } from '@/features/orders/utils/orderTotal';
 
 /** sessionStorage key of the cart; the context writes it on every order change. */
-export const ORDER_STORAGE_KEY = 'ORDERS';
+const ORDER_STORAGE_KEY = 'ORDERS';
 
 export interface OrderContextType {
 	order: CartTicket[];

@@ -16,7 +16,7 @@ frontend/
 ├── src/app/      # providers, routes, layout
 ├── src/features/ # features mirroring the backend modules
 ├── src/shared/   # API client, UI components, utils
-└── tests/        # unit + integration tests, helpers
+└── tests/        # unit tests, helpers
 shared/           # @beatriz/shared: types, Mongoose schemas, enums, constants
 ai-docs/          # conventions and testing guides (below)
 ```

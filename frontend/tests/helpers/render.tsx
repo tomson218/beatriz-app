@@ -34,7 +34,7 @@ export const LocationDisplay = () => {
 };
 
 /** Same providers as `main.tsx` and `App.tsx`. jsdom does not load the Google/Facebook SDK scripts, so tests stay offline. */
-export const TestProviders = ({ children, queryClient }: { children: ReactNode; queryClient: QueryClient }) => (
+const TestProviders = ({ children, queryClient }: { children: ReactNode; queryClient: QueryClient }) => (
 	<QueryClientProvider client={queryClient}>
 		<GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
 			<OrderContextProvider>{children}</OrderContextProvider>

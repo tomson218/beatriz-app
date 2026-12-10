@@ -49,7 +49,7 @@ Admin (PendingOrders, useUpdateOrderStatusMutation) → PATCH /api/v2/orders/:id
   resolveOfflineOrder: only pending, not overdue (else 409/404)
      → 'paid': tickets 'active', discount used, cart cleared, PDF email (email failure is only logged, approval stays)
      → 'rejected': tickets deleted (seats freed)
-orders.job.ts: on start + every 60 s → expireOverdueOfflineOrders: pending older than 48 h → 'expired', tickets deleted
+orders.job.ts: on start + every 60 min → expireOverdueOfflineOrders: pending older than 48 h → 'expired', tickets deleted
 ```
 
 -   Statuses: `shared/enums/orderStatuses.ts` (`pending | paid | rejected | expired`); methods: `shared/enums/paymentMethods.ts`.

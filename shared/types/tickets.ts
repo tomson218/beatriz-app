@@ -7,7 +7,7 @@ import type { TICKET_TYPES } from '#enums/ticketTypes';
 import type { BLOCK_TYPES } from '#enums/blockTypes';
 import type { SECTORS } from '#enums/sectors';
 
-/** `user` i `event` to pola wirtualne: mają wartość tylko po `populate`. */
+/** `user` and `event` are virtual fields: they have a value only after `populate`. */
 export type Ticket = InferSchemaType<typeof ticketSchemaDef> & { _id: Types.ObjectId; user?: User; event?: Event };
 export type TicketType = (typeof TICKET_TYPES)[number];
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -35,7 +35,7 @@ export interface OccupiedSeatsParams {
 
 export type TicketsResponse = ListResponse<'tickets', TicketDto>;
 
-/** `freeSectorsCount`: liczba wolnych miejsc w każdym sektorze wydarzenia, np. `{ A: 380, B: 400 }`. */
+/** `freeSectorsCount`: the number of free seats in each sector of the event, e.g. `{ A: 380, B: 400 }`. */
 export type GroupAvailableSectorsResponse = ApiResponse<{
 	results: number;
 	freeSectorsCount: Record<string, number>;
