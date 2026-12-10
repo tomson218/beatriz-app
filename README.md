@@ -82,7 +82,7 @@ flowchart TB
         direction LR
         MW["<b>Middleware</b><br/>helmet · CORS · rate limit<br/>protect · restrictTo"]
         MOD["<b>Domain modules</b><br/>routes → controller →<br/>service → model"]
-        JOB["<b>Expiry job</b><br/>offline orders<br/>every minute"]
+        JOB["<b>Unpaid-order cleanup</b><br/>runs every 60 min: offline orders<br/>unpaid after 48 h → expired,<br/>their seats freed"]
         MW --> MOD
     end
 
@@ -101,7 +101,7 @@ flowchart TB
     SH -. "same types" .- FE
     SH -. "same types" .- MOD
     MOD -- Mongoose --> DB
-    JOB -- Mongoose --> DB
+    JOB -- "expire orders" --> DB
     MOD <-- "checkout session · signed webhook" --> STRIPE
     MOD -- "email + PDF tickets" --> MAIL
     MOD -- "verify login" --> OAUTH
@@ -175,7 +175,7 @@ Cross-cutting code sits around the modules:
 -   `app.ts` wires the middleware in order: Helmet → CORS allow-list → static files → rate limit on `/auth` → logging → body parsing (skipped for the Stripe webhook, which needs the raw body to verify its signature) → routers → 404 → error handler.
 -   `shared/middleware/errorHandler.ts` turns every error (an `AppError`, a Mongoose validation or cast error, invalid JSON, an expired JWT) into one JSON shape: `{ status: 'fail' | 'error', message }`.
 -   `utils/` holds pure helpers: price and discount maths, cart validation, JWT handling, PDF generation, email.
--   `index.ts` connects to MongoDB, starts the offline-order expiry job and starts listening.
+-   `index.ts` connects to MongoDB, starts the unpaid-order cleanup and starts listening. The cleanup (`modules/orders/orders.job.ts`) is a timer that runs at start-up and then every 60 minutes: it finds offline (bank transfer) orders that are still `pending` 48 hours after they were placed, marks them `expired` and deletes their tickets, so the reserved seats can be booked again.
 
 ### Frontend: feature folders
 
@@ -248,7 +248,7 @@ stateDiagram-v2
     [*] --> pending: POST /orders, seats reserved
     pending --> paid: admin approves
     pending --> rejected: admin rejects
-    pending --> expired: unpaid after 48 h (expiry job)
+    pending --> expired: unpaid after 48 h (cleanup timer)
     paid --> [*]: tickets active, email with PDF
     rejected --> [*]: tickets removed
     expired --> [*]: tickets removed

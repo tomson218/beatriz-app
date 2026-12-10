@@ -277,7 +277,7 @@ Backend (webhook controller → payments service)
 Frontend → /success
 ```
 
-Offline orders (`POST /orders`) go through the same checkout validation and are saved as `pending`, together with their tickets, so the seats are reserved. An admin approves the order (`paid`: tickets active, email with PDF) or rejects it (`rejected`: tickets removed). `orders.job.ts` runs every minute and marks orders that are still unpaid after 48 hours as `expired` (tickets removed).
+Offline orders (`POST /orders`) go through the same checkout validation and are saved as `pending`, together with their tickets, so the seats are reserved. An admin approves the order (`paid`: tickets active, email with PDF) or rejects it (`rejected`: tickets removed). `orders.job.ts` runs at start-up and then every 60 minutes and marks orders that are still unpaid after 48 hours as `expired` (tickets removed).
 
 ## Tests
 

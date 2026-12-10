@@ -1,6 +1,6 @@
 import { expireOverdueOfflineOrders } from './orders.service.ts';
 
-const CHECK_INTERVAL_MS: number = 60 * 1000;
+const CHECK_INTERVAL_MS: number = 60 * 60 * 1000;
 
 const runExpiryCheck = async (): Promise<void> => {
 	try {
