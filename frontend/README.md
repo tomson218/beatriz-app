@@ -1,13 +1,103 @@
 # Frontend — React App
 
-A client application built with React + TypeScript for booking event tickets.
+A single-page app built with React 18, TypeScript and Vite for browsing events and booking tickets. It talks to the [backend API](../backend/README.md) only through one Axios client, and takes its data shapes from `@beatriz/shared`. The UI is in Polish.
+
+How the frontend fits into the whole app is described in the [main README](../README.md#architecture).
+
+## Features
+
+-   **Login and sign-up** with email and password, Google or Facebook; protected routes send guests to the login page
+-   **Silent token refresh**: on a `401` the API client gets a new access token from the refresh-token cookie and repeats the request
+-   **Event list** with client-side filters: name, date, category, star, price range, numbered seats or not
+-   **Event details**, **favourite events** (toggle from the list, the details page or the favourites page) and an **event forum**
+-   **Step-by-step ticket purchase**: hall sector → zone (block) → seats (only for events with numbered seats) → ticket types → summary; each step keeps its selection in the URL
+-   **Seat map** with free / selected / taken seats loaded from the API
+-   **Ticket types** (normal, child, VIP); for events without numbered seats, a ticket counter split by type, with a check that the numbers add up
+-   **Discount codes** applied on the summary page, with messages for expired, used and invalid codes
+-   **Payment**: online through Stripe Checkout, or offline (bank transfer) with a 48-hour countdown in the order history
+-   **My tickets** (upcoming / all) with a QR code on each ticket, and the **order history** with order statuses
+-   **User profile** and editing your own details
+-   **Admin panel** (shown to admins in the navbar): add an event (image, sectors and prices per ticket type), and approve or reject pending offline payments
+-   **FAQ** page, toast notifications, loading and error states
+
+## Tools
+
+### Core
+
+| Tool                 | Version | Used for                                                 |
+| -------------------- | ------- | -------------------------------------------------------- |
+| React + React DOM    | 18.3    | UI                                                       |
+| TypeScript           | 5.9     | Types (`tsc` runs before every build)                    |
+| Vite                 | 5.4     | Dev server, production build, env variables (`VITE_*`)   |
+| @vitejs/plugin-react | 4.7     | JSX and Fast Refresh in Vite                             |
+| `@beatriz/shared`    | local   | Types, DTOs, enums and constants shared with the backend |
+
+### Routing, data and forms
+
+| Tool             | Version | Used for                                                                                  |
+| ---------------- | ------- | ----------------------------------------------------------------------------------------- |
+| React Router DOM | 6.30    | Routes (`createBrowserRouter`), protected routes, URL search params for the purchase flow |
+| TanStack Query   | 5.107   | Server state: queries, mutations, caching, invalidation                                   |
+| Axios            | 1.21    | HTTP client with interceptors (Bearer token, refresh on `401`)                            |
+| React Hook Form  | 7.92    | Forms with validation (login, sign-up, editing your details)                              |
+| React Context    | —       | `OrderContext`: the cart and the total price                                              |
+| sessionStorage   | —       | Access token, user id, the cart (`ORDERS`) and the discount code                          |
+
+### UI and styling
+
+| Tool                      | Version    | Used for                                                                                               |
+| ------------------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
+| Tailwind CSS              | 3.4        | Utility classes and theme colours (CSS variables)                                                      |
+| tailwindcss-animate       | 1.0        | Animations for the shadcn/ui components                                                                |
+| shadcn/ui                 | —          | Generated components in `shared/components/ui` (Accordion, Button, Card, Dialog, Input, Label, Select) |
+| Radix UI                  | 1.x–2.x    | Accessible primitives under shadcn/ui (accordion, dialog, label, select, slot, icons)                  |
+| class-variance-authority  | 0.7        | Component variants (e.g. Button)                                                                       |
+| clsx + tailwind-merge     | 2.1 / 2.6  | The `cn()` helper that merges class names                                                              |
+| lucide-react              | 0.452      | Icons in the shadcn Select                                                                             |
+| CSS Modules               | —          | Per-component styles (`*.module.css`)                                                                  |
+| PostCSS + Autoprefixer    | 8.5 / 10.6 | CSS pipeline; a local plugin puts Tailwind in a cascade layer so module styles win                     |
+| react-hot-toast           | 2.6        | Toast notifications                                                                                    |
+| react-qr-code             | 2.2        | QR codes on tickets                                                                                    |
+| react-loader-spinner      | 6.1        | Loading spinner                                                                                        |
+| Ant Design (`Result`)     | 5.29       | Result screens (payment success / cancel, 404)                                                         |
+| MUI (`Divider`) + Emotion | 6.5        | Divider in the login layout (Emotion is MUI's styling engine)                                          |
+| NextUI (`Divider`)        | 2.2        | Divider in forum posts                                                                                 |
+
+### Social login
+
+| Tool                              | Version | Used for              |
+| --------------------------------- | ------- | --------------------- |
+| @react-oauth/google               | 0.12    | Sign in with Google   |
+| @greatsumini/react-facebook-login | 3.4     | Sign in with Facebook |
+
+### Testing
+
+| Tool                         | Version | Used for                                                                  |
+| ---------------------------- | ------- | ------------------------------------------------------------------------- |
+| Vitest                       | 2.1     | Test runner (shares the Vite config)                                      |
+| @vitest/coverage-v8          | 2.1     | Coverage (text, HTML and lcov reports)                                    |
+| jsdom                        | 25.0    | Browser environment for the tests                                         |
+| Testing Library (React, DOM) | 16.3    | Rendering components and pages, queries by role and text                  |
+| @testing-library/user-event  | 14.6    | Simulating clicks and typing                                              |
+| @testing-library/jest-dom    | 6.9     | DOM matchers (`toBeInTheDocument`, `toBeDisabled`, …)                     |
+| MSW (Mock Service Worker)    | 2.15    | Mocking the API at the network level; an unhandled request fails the test |
+
+### Code quality
+
+| Tool                                                   | Version | Used for                                  |
+| ------------------------------------------------------ | ------- | ----------------------------------------- |
+| ESLint + @typescript-eslint                            | 8.57    | Linting (`npm run lint`)                  |
+| eslint-plugin-react-hooks, eslint-plugin-react-refresh | —       | Rules of hooks, Fast Refresh-safe exports |
+| Prettier                                               | 3.3     | Formatting (root config)                  |
+
+`package.json` also lists packages that the code no longer imports: `@fortawesome/*`, `@headlessui/react`, `@nextui-org/react`, `@nextui-org/card`, `react-chartjs-2`, `react-toastify`, `react-facebook-login`, `reactjs-social-login`, `postcss-modules`, `postcss-simple-vars`, `npkill` and `@types/react-query`. They can be removed.
 
 ## Quick Start
 
 ### Requirements
 
--   **Node.js** 18+
--   **Backend** — a running API server (see `backend/README.md`)
+-   **Node.js** 22.18+ (the same as the backend)
+-   **Backend**: a running API server (see [`backend/README.md`](../backend/README.md))
 
 ### Installation
 
@@ -19,9 +109,11 @@ npm install
 
 ### Configuration
 
-Create a `frontend/.env` file:
+Create `frontend/.env` (template: `frontend/.env.example`):
 
 ```env
+VITE_API_URL=http://localhost:3000/api/v2
+VITE_ASSET_URL=http://localhost:3000        # where event images are served from
 VITE_GOOGLE_CLIENT_ID=your_google_client_id
 VITE_FACEBOOK_APP_ID=your_facebook_app_id
 ```
@@ -36,62 +128,25 @@ npm run dev:frontend
 npm run dev
 ```
 
-The app will be available at `http://localhost:5173`.
+The app is available at `http://localhost:5173`.
 
 ### Production build
 
 ```bash
-npm run build
+npm run build                  # tsc && vite build → dist/
+npm run --silent build:quiet   # the same, warnings and errors only
+npm run preview                # serve the build locally
 ```
-
-### Tests
-
-```bash
-npm test             # watch mode
-npx vitest run       # single run
-npm run test:coverage # single run with a coverage report (HTML in coverage/index.html)
-```
-
-Unit tests are written with [Vitest](https://vitest.dev), [Testing Library](https://testing-library.com) and [MSW](https://mswjs.io), and live in `tests/unit/`, mirroring the `src/` layout:
-
--   `tests/unit/**/utils/*.test.ts` — pure functions: event filters, seats, sectors, dates, sessionStorage, etc.
--   `tests/unit/shared/api/apiConfig.test.ts` — the HTTP client: Bearer token and refreshing the access token after a 401.
--   `tests/unit/features/**/*.test.tsx` — components and pages rendered like in the app (React Query, contexts, router). Users are simulated with `user-event`, and the API is mocked with MSW, so no backend is needed.
-
-Helpers live in `tests/helpers/`: `renderWithProviders` (renders a page with all app providers and shows the current URL) and the MSW `server` (each test registers its own handlers; an unhandled request fails the test).
-
-Environment variables for tests (`VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID`) live in `.env.test` (fake values, committed to the repo); Vite loads it automatically in test mode.
-
-Each test computes a `result` and compares it with an `expected` value.
-
-#### Coverage
-
-Results of `npm run test:coverage` (November 2026, 134 tests). `main.tsx` and the generated shadcn components in `shared/components/ui` are excluded.
-
-| Area                                    |     Lines | Notes                                                                                  |
-| --------------------------------------- | --------: | -------------------------------------------------------------------------------------- |
-| **Total**                               | **28.7%** | Branches 77.8%, functions 57.7%                                                        |
-| `shared/utils`, `shared/lib`            |      100% |                                                                                        |
-| `shared/api`                            |       96% | HTTP client, token refresh, query keys                                                 |
-| `features/discountCodes`                |       50% | `DiscountCodeForm` 100%                                                                |
-| `features/tickets`                      |       29% | `Hall`, `Seats` ~100%; `Blocks`, `TicketChoice`, `Tickets` not tested yet              |
-| `features/orders`                       |       27% | `OrderSummary` 100%; `UserOrders`, `OrderWithoutSeats`, `PendingOrders` not tested yet |
-| `features/auth`                         |       24% | `Login`, `ProtectedRoutes` 100%; `Register`, social login not tested yet               |
-| `features/events`                       |       11% | Utils 100%; `Home`, `EventDetails`, `AddEvent` not tested yet                          |
-| `features/users`, `features/posts`      |      6–7% | Utils only                                                                             |
-| `app/` (Router, Navbar), `faq`, `admin` |        0% |                                                                                        |
 
 ## Architecture
 
-The app is built with **React + TypeScript** and the following key technologies:
+-   **Feature folders**: `src/features/` mirrors the backend modules. Each feature can have `api/queries`, `api/mutations` (one TanStack Query hook per file), `components/`, `pages/`, `context/` and `utils/`.
+-   **API layer**: every request goes through the Axios instance in `shared/api/apiConfig.ts`. Query keys live in `shared/api/queryKeys.ts`; the order mutations (offline order, approve / reject) invalidate the order queries.
+-   **State**: server data lives in TanStack Query; the cart lives in `OrderContext` (kept in sessionStorage); the purchase steps read `eventId`, `sector`, `block` and `seats` from the URL, so the URL is the single source of truth.
+-   **Session**: `features/auth/utils/session.ts` (`getUserId`, `isLoggedIn`, `saveSession`) reads sessionStorage fresh on every call.
+-   **Styling**: CSS Modules per component, Tailwind and shadcn/ui. Files in `shared/components/ui/` are generated by shadcn and are not edited by hand.
 
--   **React Router DOM** — page routing
--   **React Query (TanStack Query)** — API queries and mutations
--   **React Context API** — global state (user, order)
--   **sessionStorage** — auth data (`token`, `user-id`), the cart (`ORDERS`) and the discount `code`
--   **Shadcn/ui** — UI components
--   **TailwindCSS** — styling
--   **React Hot Toast** — notifications
+Conventions: [`ai-docs/frontend-conventions.md`](../ai-docs/frontend-conventions.md).
 
 ## Structure
 
@@ -99,337 +154,155 @@ The app is built with **React + TypeScript** and the following key technologies:
 frontend/src/
 ├── app/                # App bootstrap
 │   ├── App.tsx         # Providers
-│   ├── Router.tsx      # Routes
+│   ├── Router.tsx      # Router
+│   ├── routes.tsx      # Route list
 │   ├── layout/         # Navbar and LayoutWrapper
 │   └── pages/          # Error404
 ├── features/           # App features (counterparts of the backend modules)
-│   ├── auth/           # Login, sign-up, route protection, session helpers
-│   ├── users/          # Profile and user management
-│   ├── events/         # Events and favourites
-│   ├── orders/         # Cart, payment, order history, OrderContext
-│   ├── tickets/        # Tickets, hall, sectors, zones and seats
+│   ├── auth/           # Login, sign-up, social login, route protection, session helpers
+│   ├── users/          # Profile and editing your own details
+│   ├── events/         # Event list, filters, details, favourites, adding events
+│   ├── orders/         # Cart, summary, payment result, order history, pending orders, OrderContext
+│   ├── tickets/        # Hall, sectors, zones, seats, ticket types, my tickets
 │   ├── posts/          # Event forum
-│   ├── discountCodes/  # Discount codes
+│   ├── discountCodes/  # Discount code form
 │   ├── admin/          # Admin panel
 │   └── faq/            # Questions and answers
 ├── shared/             # Feature-independent code
 │   ├── api/            # HTTP client and query keys
-│   ├── components/     # ui (shadcn), libs, Form, FormInput, FormButton
-│   ├── lib/            # The cn function
+│   ├── components/     # ui (shadcn), libs (Loader, StatusResult), Form, FormInput, FormButton, ErrorDialog
+│   ├── lib/            # The cn() helper
 │   ├── types/          # Shared types
 │   └── utils/          # sessionStorage, dates, API responses
 └── assets/             # Images and icons
 
 frontend/tests/
-├── setup.ts            # Test setup (jest-dom, MSW, browser API stubs)
-├── helpers/            # renderWithProviders, MSW server
-└── unit/               # Unit tests, mirroring src/
-
-Each feature in features/ may contain the folders:
-api/mutations/, api/queries/ (React Query hooks), components/, pages/, context/ and utils/.
+├── setup.ts            # jest-dom, MSW server, browser API stubs
+├── helpers/            # render, renderApp, renderQueryHook, MSW server
+├── unit/               # Unit tests, mirroring src/
+└── integration/        # Whole-app flows with the real routes
 ```
-
-## Contexts and State Management
-
-### Session
-
-**File:** `features/auth/utils/session.ts`
-
-The token and the ID of the logged-in user live in sessionStorage. `getUserId()` and `isLoggedIn()` read them fresh on every call (so they are right straight after a login), and `saveSession()` stores them after a login or sign-up.
-
-### OrderContext
-
-**File:** `context/OrderContext.tsx`
-
-Manages the cart and the order:
-
--   `order: CartTicket[]` — array of tickets in the cart (persisted in sessionStorage as `ORDERS`)
--   `totalPrice: number` — total price (not persisted; recomputed from `order` after a reload)
--   `discountCode: string | number` — the applied discount code
 
 ## Routing
 
 ```text
-/                    → Login
-/register            → Sign-up
-/home                → Home page (list of events)
-/event-details/:id   → Event details
-/hall                → Hall sector selection
-/blocks              → Zone (block) selection
-/seats               → Seat selection (optional)
-/ticket-choice       → Ticket type selection
-/summary             → Order summary
-/success             → Payment success
-/cancel              → Payment cancelled
-/tickets             → My tickets
-/favourite           → Favourite events
-/user-profile        → User profile
-/forum/:id           → Event forum
-/calendar            → Event calendar
+/                        → Login
+/register                → Sign-up
+/home                    → Event list
+/event-details/:eventId  → Event details
+/forum/:eventId          → Event forum
+/favourite               → Favourite events
+/hall?eventId=           → Hall sector selection
+/blocks?...&sector=      → Zone (block) selection
+/seats?...&block=        → Seat selection (events with numbered seats)
+/ticket-choice?...       → Ticket type selection
+/summary?eventId=        → Order summary, discount code, payment
+/success, /cancel        → Stripe payment result
+/user-orders             → Order history (offline orders with a countdown)
+/tickets                 → My tickets
+/user-profile            → Profile
+/update-userdetails      → Edit your details
+/admin-panel             → Admin panel (link shown to admins)
+/faq                     → FAQ
+/blad                    → Error page
+*                        → redirects to /
 ```
+
+## Tests
+
+```bash
+# From frontend/
+npm test                      # watch mode
+npx vitest run                # single run
+npm run test:coverage         # with coverage (HTML in coverage/index.html)
+npm run --silent test:quiet   # failures only + a summary line
+```
+
+| Type           | Location                                 | What is tested                                                                                                                                                           |  Files |   Tests |
+| -------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -----: | ------: |
+| Unit           | `tests/unit/**/utils/`                   | Pure functions: event filters, seats, sectors, ticket naming, order helpers, dates, sessionStorage                                                                       |     11 |      88 |
+| Unit           | `tests/unit/**/api/`                     | The Axios client (Bearer token, refresh after a `401`) and the TanStack Query hooks against MSW                                                                          |     12 |      59 |
+| Unit           | `tests/unit/**/pages/`, `**/components/` | Pages and components rendered with all providers: Login, ProtectedRoutes, AddEvent, DiscountCodeForm, Hall, Seats, OrderSummary                                          |      7 |      32 |
+| **Unit total** |                                          |                                                                                                                                                                          | **30** | **179** |
+| Integration    | `tests/integration/`                     | The whole app with the real routes: login, logout and token refresh; favourites; the full purchase (seats, discount code, offline payment, Stripe checkout, taken seats) |      3 |      13 |
+| **Total**      |                                          |                                                                                                                                                                          | **33** | **192** |
+
+Helpers live in `tests/helpers/`: `render` (one component with all providers), `renderApp` (the whole app at a given URL), `renderQueryHook` (one TanStack Query hook) and the MSW `server`. Each test registers its own handlers, and an unhandled request fails the test, so no backend is needed. Environment variables for tests live in `.env.test` (fake values, committed). Each test computes a `result` and compares it with an `expected` value. Testing guide: [`ai-docs/frontend-testing.md`](../ai-docs/frontend-testing.md).
+
+### Coverage
+
+Results of `npm run test:coverage` (December 2026, 192 tests). `main.tsx` and the generated shadcn components in `shared/components/ui` are excluded.
+
+| Area                     |     Lines | Notes                                                                                                   |
+| ------------------------ | --------: | ------------------------------------------------------------------------------------------------------- |
+| **Total**                | **81.3%** | 2,504 / 3,081 lines; branches 89.7%, functions 84.1%                                                    |
+| `shared/`                |       97% | API client, query keys, utils                                                                           |
+| `features/discountCodes` |      100% |                                                                                                         |
+| `features/events`        |       95% | List, filters, details, favourites, adding events                                                       |
+| `features/auth`          |       83% | Login, protected routes, social login; `Register` not tested yet                                        |
+| `app/`                   |       83% | Routes, navbar, layout                                                                                  |
+| `features/orders`        |       82% | Summary, order history, cart; `PendingOrders` (admin) and the `Success` / `Cancel` pages not tested yet |
+| `features/tickets`       |       79% | Hall, zones, seats, ticket types; `TicketCard` not tested yet                                           |
+| `features/posts`         |       46% | API hooks and utils; the `Forum` page not tested yet                                                    |
+| `features/users`         |       43% | API hooks; the profile pages not tested yet                                                             |
+| `features/admin`, `faq`  | 35% / 19% | Not tested yet                                                                                          |
 
 ## Ticket Purchase Process — Step by Step
 
-### Step 1: Home Page — List of Events
+### 1. Event list — `/home`
 
-**Route:** `/home`
-**Component:** `Home.tsx`
-**API:** `useGetAllEventsQuery()` — fetches all events from the backend
+`Home.tsx` loads the events with `useGetAllEventsQuery()` and shows them as `EventCard` cards (image, name, stars, date and time, and Details / Forum / Favourite buttons). `EventFilters` filters them on the client by date, name, category, star, price range and whether numbered seats are required.
 
-The home page shows the events as `EventCard` cards. Each card contains:
+### 2. Event details — `/event-details/:eventId`
 
--   The event image
--   Name, genres (stars), date and time
--   A "Szczegóły" (Details) button → navigates to `/event-details/:eventId`
--   A "Forum" button → navigates to `/forum/:eventId`
--   A "Ulubione" (Favourites) button → adds to / removes from favourites
+`EventDetails.tsx` (`useGetEventByIdQuery`) shows the image, the description, the lowest price ("Bilety już od: X PLN"), the favourite and forum buttons, and **"Wybierz sektor hali"** (Choose a hall sector) → `/hall?eventId=...`.
 
-**Filtering:** the user can filter events by:
+### 3. Hall sector — `/hall?eventId=...`
 
--   Date, name, category (concert, theater, opera, musical, festival, other)
--   Event star, price range, whether numbered seats are required
+`Hall.tsx` draws the hall with the sectors from the `SECTORS` enum. Sectors that the event does not use are disabled. The chosen sector goes into the URL (`&sector=...`). **"Wybierz strefę"** (Choose a zone) → `/blocks`; without a sector, a warning dialog is shown.
 
-Filtering happens on the client, based on the fetched data.
+### 4. Zone (block) — `/blocks?eventId=...&sector=...`
 
----
+`Blocks.tsx` shows four zones: blue, green, yellow and black. The chosen block goes into the URL. If the event has numbered seats (`seatRequired`), the next step is `/seats`; otherwise it is `/ticket-choice`.
 
-### Step 2: Event Details
+### 5. Seats (optional) — `/seats?eventId=...&sector=...&block=...`
 
-**Route:** `/event-details/:eventId`
-**Component:** `EventDetails.tsx`
-**API:** `useGetEventByIdQuery(eventId)` — fetches the details of the selected event
+`Seats.tsx` loads the taken seats (`useGetOccupiedSeatsQuery`) and shows a grid of 100 seats: free, selected and taken. The selected seats go into the URL (`&seats=1,5,12`). Without a seat, a warning dialog is shown.
 
-The page shows:
+### 6. Ticket types — `/ticket-choice?...`
 
--   The event image, name, genres, date, time and description
--   The ticket price ("Bilety już od: X PLN" — tickets from X PLN)
--   An "Add to / Remove from favourites" button
--   A "Przejdź na forum" (Go to the forum) button
--   **A "Wybierz sektor hali" (Choose a hall sector) button** → navigates to `/hall?eventId=${eventId}`
+`TicketChoice.tsx` has two modes:
 
----
+-   **With seats**: each seat gets a ticket type selector (normal, child, VIP), and the price in `OrderContext` follows the type.
+-   **Without seats**: `OrderWithoutSeats` has a counter for the total number of tickets and a counter per type; the summary is blocked until the numbers add up.
 
-### Step 3: Hall Sector Selection
+The cart (`CartTicket[]`) is kept in sessionStorage as `ORDERS`. **"Przejdź do podsumowania"** (Go to summary) → `/summary?eventId=...`.
 
-**Route:** `/hall?eventId=...`
-**Component:** `Hall.tsx`
-**API:** `useGetEventByIdQuery(eventId)` — fetches the sectors available for the event
+### 7. Summary — `/summary?eventId=...`
 
-The page shows a visualization of the hall with its sectors (from the `SECTORS` enum). Each sector:
+`OrderSummary.tsx` lists the tickets (read-only), the `DiscountCodeForm` and the `TotalAmount`.
 
--   Is clickable if it is available for the event
--   When clicked, is saved in the URL (`?eventId=...&sector=...`)
--   Is disabled (grey) if it is not available
+**Discount code**: `useApplyDiscountCodeMutation()` → `POST /discount-codes/apply`. The backend returns the percentage. The frontend lowers every ticket price, updates the total and saves the code in sessionStorage. Errors: `400` (expired, or order value too low), `409` (already used), `404` (invalid).
 
-**The "Wybierz strefę" (Choose a zone) button** navigates to `/blocks?eventId=...&sector=...`.
-If no sector has been selected, a warning dialog is shown.
+### 8. Payment
 
----
+-   **"Zapłać teraz"** (Pay now): `useCreateCheckoutSessionMutation()` → `POST /checkout-sessions`. The backend validates the cart, saves it on the user and returns a Stripe Checkout URL, and the browser goes there. After payment Stripe redirects to `/success` (or `/cancel`). The order, the tickets, the PDF and the email are created by the Stripe webhook on the backend.
+-   **"Zapłać offline"** (Pay offline): `useCreateOfflineOrderMutation()` → `POST /orders`. The order is saved as `pending`, and the user goes to `/user-orders`, where a countdown shows the time left (48 hours) to pay by bank transfer. An admin then approves or rejects the payment in the admin panel.
 
-### Step 4: Zone (Block) Selection
+### 9. My tickets — `/tickets`
 
-**Route:** `/blocks?eventId=...&sector=...`
-**Component:** `Blocks.tsx`
-**API:** `useGetEventByIdQuery(eventId)` — checks whether the event requires seats
+`Tickets.tsx` (`useGetTicketsByUserQuery`) shows the purchased tickets with the event, the type, the price, the sector, the zone, the seat and a QR code. Filters: **"Nadchodzące"** (Upcoming) and **"Wszystkie"** (All).
 
-The page shows 4 blocks (zones): **blue, green, yellow, black**.
-When clicked, the block is saved in the URL (`?eventId=...&sector=...&block=...`).
-
-**Key logic:**
-
--   If `eventDetails.seatRequired === true` → the "Wybierz konkretne miejsce" (Choose a specific seat) button → `/seats`
--   If `eventDetails.seatRequired === false` → the "Przejdź do wyboru biletów" (Go to ticket selection) button → `/ticket-choice`
-
----
-
-### Step 5: Seat Selection (Optional)
-
-**Route:** `/seats?eventId=...&sector=...&block=...`
-**Component:** `Seats.tsx`
-**API:** `useGetOccupiedSeatsQuery(eventId, sector, block)` — fetches occupied seats
-
-The page shows a grid of 100 seats with a legend:
-
--   🟢 **Free** — can be selected
--   🔵 **Selected** — chosen by the user
--   🔴 **Occupied** — already purchased (from the API)
-
-The user clicks free seats, which are:
-
--   Saved in the URL (`?seats=1,5,12`)
--   Kept only in the URL (`seats=...`)
-
-**The "Przejdź do wyboru biletów" (Go to ticket selection) button** navigates to `/ticket-choice?eventId=...&sector=...&block=...&seats=...`.
-If no seat has been selected, a warning dialog is shown.
-
----
-
-### Step 6: Ticket Type Selection
-
-**Route:** `/ticket-choice?eventId=...&sector=...&block=...&seats=...`
-**Component:** `TicketChoice.tsx`
-
-The page has **two modes**, depending on whether the event requires seats:
-
-#### Mode A: With seats (`seats` is defined)
-
-For each selected seat an `Order` component is shown with:
-
--   Event information (name, date, image)
--   Seat information (sector, zone, seat number)
--   **A ticket type selector** — the user chooses Normal, Child or VIP
--   The ticket price is updated in `OrderContext` when the type changes
-
-#### Mode B: Without seats (`seats` is not defined)
-
-An `OrderWithOutSeats` component is shown with:
-
--   **A counter for the total number of tickets** — "Increase" / "Decrease" buttons
--   **Ticket allocation by type** — for each type (normal, child, VIP) the user sets a count
--   Validation: the sum of tickets by type must equal the total number of tickets
-
-**State persistence:**
-
--   `order` (an array of `CartTicket`) → sessionStorage as `ORDERS`
--   `totalPrice` → not persisted (sum of `order` prices)
-
-**The "Przejdź do podsumowania" (Go to summary) button** navigates to `/summary?eventId=...`.
-
----
-
-### Step 7: Order Summary
-
-**Route:** `/summary?eventId=...`
-**Component:** `OrderSummary.tsx`
-
-The page shows:
-
--   **The list of tickets** — each as an `Order` component (read-only, the type cannot be changed)
--   **The discount code form** — the `DiscountCodeForm` component
--   **The total amount** — the `TotalAmount` component (reads from `OrderContext`)
--   **A "Zapłać teraz" (Pay now) button** — creates a Stripe checkout session
-
-#### Discount Code
-
-**Component:** `DiscountCodeForm.tsx`
-**API:** `useApplyDiscountCodeMutation()` → `POST /api/v2/discount-codes/apply`
-
-The user enters a code and clicks "Użyj kodu" (Use code). The backend returns the discount percentage. The frontend:
-
-1. Lowers the price of every ticket in `OrderContext` by that percentage
-2. Updates `totalPrice`
-3. Saves the code in sessionStorage as `code`
-
-**Error handling:**
-
--   `400` — the code has expired or the order value is too low
--   `409` — the code has already been used
--   `404` — the code is invalid
-
----
-
-### Step 8: Stripe Payment
-
-**API:** `useCreateCheckoutSessionMutation()` → `POST /api/v2/checkout-sessions`
-
-The "Zapłać teraz" (Pay now) button sends the array of tickets (`CartTicket[]`) to the backend.
-
-**Backend:**
-
-1. Saves the tickets in `user.cart` in the database
-2. Creates a Stripe Checkout session with the products (tickets)
-3. Sets `success_url` → `/success`
-4. Sets `cancel_url` → `/cancel`
-5. Returns the Stripe session URL
-
-**The frontend** redirects the user to the Stripe payment page (an external site).
-
----
-
-### Step 9: Payment Result
-
-#### Success
-
-**Route:** `/success`
-**Component:** `Success.tsx`
-
-Shows the message "Płatność została pomyślnie zakończona!" (The payment was completed successfully!) with information about the confirmation email. The "Powróć do ekranu głównego" (Back to the home screen) button → `/home`.
-
-#### Cancellation
-
-**Route:** `/cancel`
-**Component:** `Cancel.tsx`
-
-Shows the message "Wysyłanie nieudane" (Sending failed) and asks the user to check their details.
-
----
-
-### Step 10: Stripe Webhook — Finalizing the Order
-
-After a successful payment, Stripe sends the `checkout.session.completed` event to the backend webhook:
-
-1. **Load the user** — by `userId` from the session metadata
-2. **Mark the discount code** as used
-3. **Create the order** with the ticket data
-4. **Create the tickets** for each ticket
-5. **Generate a PDF** with the tickets
-6. **Send an email** with the confirmation and the PDF attached
-7. **Clear the cart**
-
----
-
-### Step 11: My Tickets
-
-**Route:** `/tickets`
-**Component:** `Tickets.tsx`
-**API:** `useGetTicketsByUserQuery(userId)` — fetches the user's tickets
-
-The page shows the purchased tickets as `Ticket` components with:
-
--   Event information, ticket type and price
--   Sector, zone and seat (if applicable)
-
-**Filters:**
-
--   **"Nadchodzące" (Upcoming)** — only tickets for future events
--   **"Wszystkie" (All)** — all purchased tickets
-
----
-
-## Summary — The Full User Journey
+### The full journey
 
 ```text
-1.  /home                          → Browses and filters events
-2.  /event-details/:eventId        → Sees the details, clicks "Choose a hall sector"
-3.  /hall?eventId=...              → Picks a sector on the hall visualization
-4.  /blocks?eventId=...&sector=... → Picks a zone (block)
-5.  /seats?eventId=...&sector=...&block=...  → (Optional) Picks seats
-6.  /ticket-choice?eventId=...     → Picks ticket types (Normal/Child/VIP)
-7.  /summary?eventId=...           → Summary, discount code, "Pay now"
-8.  Stripe Checkout (external)     → Card payment
-9.  /success                       → Success confirmation
-10. /tickets                       → Sees the purchased tickets
+1.  /home                          → browse and filter events
+2.  /event-details/:eventId        → details, "Choose a hall sector"
+3.  /hall?eventId=...              → pick a sector
+4.  /blocks?...&sector=...         → pick a zone
+5.  /seats?...&block=...           → (numbered seats only) pick seats
+6.  /ticket-choice?...             → pick ticket types
+7.  /summary?eventId=...           → discount code, pay online or offline
+8.  Stripe Checkout → /success     (online)  |  /user-orders with a countdown (offline)
+9.  /tickets                       → purchased tickets with QR codes
 ```
-
-### Key Mechanisms
-
--   **OrderContext** — carries the cart through the whole purchase process
--   **sessionStorage** — keeps auth data and the cart (`ORDERS`) across reloads in the current tab; sector and seats live in the URL
--   **URL params** — carry `eventId`, `sector`, `block` and `seats` between steps
--   **Stripe Checkout** — external payment with a webhook for finalization
--   **Webhook** — creates the order and tickets, sends an email with a PDF
-
-## Dependencies
-
--   **react** + **react-dom** — UI framework
--   **react-router-dom** — routing
--   **@tanstack/react-query** — API query management
--   **react-hook-form** — forms
--   **@radix-ui/** — Shadcn/ui components
--   **tailwindcss** — styling
--   **react-hot-toast** — notifications
--   **@react-oauth/google** — Google login
--   **@fortawesome/** — icons
--   **react-qr-code** — QR codes on tickets
--   **vitest** + **@testing-library/** — tests
--   **@beatriz/shared** — shared types and schemas
