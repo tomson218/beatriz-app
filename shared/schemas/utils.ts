@@ -11,27 +11,27 @@ export const sectorSchema = {
 export const pricesSchema = {
 	child: {
 		type: Number,
-		required: [true, 'Please tell us your child price of event'],
+		required: [true, 'Podaj cenę biletu dziecięcego.'],
 	},
 	normal: {
 		type: Number,
-		required: [true, 'Please tell us your normal price of event'],
+		required: [true, 'Podaj cenę biletu normalnego.'],
 	},
 	VIP: {
 		type: Number,
-		required: [true, 'Please tell us your VIP price of event'],
+		required: [true, 'Podaj cenę biletu VIP.'],
 	},
 };
 
 export const seatingSchema = {
 	sector: {
 		...sectorSchema,
-		required: [true, 'Please tell us your sector of seating'],
+		required: [true, 'Podaj sektor.'],
 	},
 
 	block: {
 		type: String,
-		required: [true, 'Please tell us your block of seating'],
+		required: [true, 'Podaj strefę.'],
 		enum: BLOCK_TYPES,
 	},
 

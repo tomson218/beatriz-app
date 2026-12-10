@@ -1,25 +1,18 @@
 import { Divider } from '@nextui-org/divider';
-import { formattedDate, formattedTime } from '@/shared/utils/formatting-date';
-import type { ForumPostDto } from '@beatriz/shared/forums';
-import type { UserDto } from '@beatriz/shared/users';
-import { ASSET_BASE_URL } from '@/shared/api/apiConfig';
+import { formattedDateTime } from '@/shared/utils/formatting-date';
+import type { PostWithAuthor } from '@/features/posts/api/queries/useGetPostsByEventIdQuery';
+import { getUserImageUrl } from '@/shared/utils/imageUrl';
 import { Card, CardContent, CardHeader } from '@/shared/components/ui/Card/Card';
 import classes from './PostCard.module.css';
 
-type PostUser = Pick<UserDto, '_id' | 'email' | 'photo' | 'username'>;
-
-type PostWithUser = Omit<ForumPostDto, 'user'> & { user: PostUser };
-
 interface PostProps {
-	post: PostWithUser;
+	post: PostWithAuthor;
 	isAuthorPost?: boolean;
 }
 
 const PostCard = ({ post, isAuthorPost }: PostProps) => {
-	const postDate = `${formattedDate(new Date(post.date))} ${formattedTime(new Date(post.date))}`;
-	const userAvatar = post.user.photo
-		? `${ASSET_BASE_URL}/images/users/${post.user.photo}`
-		: `${ASSET_BASE_URL}/images/users/defaultUser.jpg`;
+	const postDate = formattedDateTime(post.date);
+	const userAvatar = getUserImageUrl(post.user.photo);
 	const avatarAlt = `${post.user.username ?? post.user.email} avatar`;
 
 	return (
@@ -27,11 +20,7 @@ const PostCard = ({ post, isAuthorPost }: PostProps) => {
 			key={post._id}
 			className={`${classes.card} ${isAuthorPost ? classes['card--my'] : classes['card--other']}`}>
 			<CardHeader className='flex items-center gap-4 pb-3'>
-				<img
-					src={userAvatar}
-					alt={avatarAlt}
-					className={classes.avatar}
-				/>
+				<img src={userAvatar} alt={avatarAlt} className={classes.avatar} />
 
 				<div className={classes.author}>
 					<h2 className={classes['author-email']}>{post.user.email}</h2>

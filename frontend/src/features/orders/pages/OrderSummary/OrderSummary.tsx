@@ -1,40 +1,29 @@
 import { useContext } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import useGetEventByIdQuery from '@/features/events/api/queries/useGetEventByIdQuery';
 import useCreateCheckoutSessionMutation from '@/features/orders/api/mutations/useCreateCheckoutSessionMutation';
 import useCreateOfflineOrderMutation from '@/features/orders/api/mutations/useCreateOfflineOrderMutation';
+import OrderContext from '@/features/orders/context/OrderContext';
+import OrderTicketCard from '@/features/orders/components/OrderTicketCard/OrderTicketCard';
+import TotalAmount from '@/features/orders/components/TotalAmount/TotalAmount';
+import DiscountCodeForm from '@/features/discountCodes/components/DiscountCodeForm/DiscountCodeForm';
+import { NO_SEAT } from '@/features/tickets/utils/seats';
 import { Button } from '@/shared/components/ui/Button/Button';
 import classes from './OrderSummary.module.css';
-import { NO_SEAT } from '@/features/tickets/utils/seats';
-import Order from '@/features/orders/components/Order/Order';
-import useAddUserCartMutation from '@/features/orders/api/mutations/useAddUserCartMutation';
-import useGetEventByIdQuery from '@/features/events/api/queries/useGetEventByIdQuery';
-import DiscountCodeForm from '@/features/discountCodes/components/DiscountCodeForm/DiscountCodeForm';
-import OrderContext, { type OrderContextType } from '@/features/orders/context/OrderContext';
-import TotalAmount from '@/features/orders/components/TotalAmount/TotalAmount';
 
+/** Cart review: apply a discount code, then pay online (Stripe) or offline (bank transfer). */
 const OrderSummary = () => {
-	const params = Object.fromEntries(new URLSearchParams(window.location.search));
-	const { eventId } = params;
+	const navigate = useNavigate();
+	const [searchParams] = useSearchParams();
+	const eventId = searchParams.get('eventId') ?? '';
 
-	const { order } = useContext<OrderContextType>(OrderContext);
-
+	const { order } = useContext(OrderContext);
 	const { data: eventDetails, isLoading: isEventDetailsLoading } = useGetEventByIdQuery(eventId);
-
 	const { mutate: createCheckoutSession } = useCreateCheckoutSessionMutation();
-
 	const { mutate: createOfflineOrder, isPending: isOfflineOrderPending } = useCreateOfflineOrderMutation();
 
-	const { mutate: addCart } = useAddUserCartMutation();
-
-	const navigate = useNavigate();
-
-	const sendData = () => {
-		createCheckoutSession(order);
-	};
-
-	const payOffline = () => {
-		createOfflineOrder(order, { onSuccess: () => navigate('/user-orders') });
-	};
+	const handlePayOnline = () => createCheckoutSession(order);
+	const handlePayOffline = () => createOfflineOrder(order, { onSuccess: () => navigate('/user-orders') });
 
 	if (isEventDetailsLoading) {
 		return <p>Ładowanie...</p>;
@@ -44,19 +33,11 @@ const OrderSummary = () => {
 		<main>
 			<h2 className={classes.title}>Podsumowanie Zamówienia</h2>
 			<section className={classes['grid-container']}>
-				{order.map((orderItem, index) => (
-					<Order
+				{order.map(orderItem => (
+					<OrderTicketCard
 						key={`${orderItem.seating || NO_SEAT}-${orderItem.price}`}
-						ticket={{
-							eventId: orderItem.eventId,
-							sector: orderItem.sector,
-							seat: orderItem.seating,
-							block: orderItem.block,
-						}}
+						ticket={orderItem}
 						eventDetails={eventDetails}
-						price={orderItem.price}
-						onChangePrice={null}
-						type={orderItem.type}
 						isSummary
 					/>
 				))}
@@ -70,7 +51,7 @@ const OrderSummary = () => {
 				<Button
 					size='lg'
 					className='bg-orange-500 text-black hover:bg-orange-600 hover:text-white'
-					onClick={sendData}>
+					onClick={handlePayOnline}>
 					Zapłać teraz
 				</Button>
 				<Button
@@ -78,7 +59,7 @@ const OrderSummary = () => {
 					variant='outline'
 					className='border-2 border-black bg-white text-black hover:border-orange-500 hover:bg-orange-100 hover:text-black'
 					disabled={isOfflineOrderPending}
-					onClick={payOffline}>
+					onClick={handlePayOffline}>
 					Zapłać offline
 				</Button>
 			</section>

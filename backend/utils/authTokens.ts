@@ -4,7 +4,6 @@ import type { Request, Response } from 'express';
 const REFRESH_TOKEN_COOKIE_NAME = 'refreshToken';
 const REFRESH_TOKEN_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** Zawartość tokenów JWT wystawianych przez aplikację. */
 interface TokenPayload {
 	id: string;
 }
@@ -28,32 +27,32 @@ export const createAuthTokens = (userId: string): AuthTokens => {
 	return { accessToken, refreshToken };
 };
 
-export const verifyAccessToken = (token: string): TokenPayload => jwt.verify(token, getAccessTokenSecret()) as TokenPayload;
+export const verifyAccessToken = (token: string): TokenPayload =>
+	jwt.verify(token, getAccessTokenSecret()) as TokenPayload;
 
-export const verifyRefreshToken = (token: string): TokenPayload => jwt.verify(token, getRefreshTokenSecret()) as TokenPayload;
+export const verifyRefreshToken = (token: string): TokenPayload =>
+	jwt.verify(token, getRefreshTokenSecret()) as TokenPayload;
 
-/** Zwraca token z nagłówka `Authorization: Bearer <token>` albo `undefined`, gdy nagłówka brak. */
 export const getBearerToken = (req: Request): string | undefined => {
 	const authorization: string | undefined = req.headers.authorization;
 
-	return authorization?.startsWith('Bearer') ? authorization.split(' ')[1] : undefined;
+	if (!authorization?.startsWith('Bearer')) {
+		return undefined;
+	}
+	return authorization.split(' ')[1];
 };
 
-/** Odczytuje refresh token z nagłówka `Cookie` (bez zależności od `cookie-parser`). */
 export const getRefreshTokenFromRequest = (req: Request): string | undefined => {
-	const cookieHeader: string = req.headers.cookie ?? '';
+	const cookies: string[] = (req.headers.cookie ?? '').split(';');
+	const prefix = `${REFRESH_TOKEN_COOKIE_NAME}=`;
+	const refreshTokenCookie = cookies.map(cookie => cookie.trim()).find(cookie => cookie.startsWith(prefix));
 
-	const cookies = cookieHeader.split(';').reduce<Record<string, string>>((acc, item) => {
-		const [key, ...rest] = item.trim().split('=');
-		const isMalformedCookie = !key || rest.length === 0;
+	if (!refreshTokenCookie) {
+		return undefined;
+	}
 
-		if (isMalformedCookie) return acc;
-
-		acc[key] = rest.join('=');
-		return acc;
-	}, {});
-
-	return cookies[REFRESH_TOKEN_COOKIE_NAME];
+	const refreshToken = refreshTokenCookie.slice(prefix.length);
+	return refreshToken || undefined;
 };
 
 const getRefreshTokenCookieOptions = () => {

@@ -1,14 +1,19 @@
 import type { NextFunction, Request, Response } from 'express';
 import { toOrderDto } from './orders.mapper.ts';
 import {
-	createOfflineOrder as createPendingOrder,
+	createPendingOfflineOrder,
 	findAllOrders,
 	findOrdersOfUser,
 	parseOrderDecision,
 	parseOrderStatus,
 	resolveOfflineOrder,
 } from './orders.service.ts';
-import type { CreateOfflineOrderRequest, OrderDto, OrderStatus, UpdateOrderStatusRequest } from '@beatriz/shared/orders';
+import type {
+	CreateOfflineOrderRequest,
+	OrderDto,
+	OrderStatus,
+	UpdateOrderStatusRequest,
+} from '@beatriz/shared/orders';
 import type { OrderDocument, OrderRouteParams } from './orders.type.ts';
 
 export const getAllOrders = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -26,7 +31,11 @@ export const getAllOrders = async (req: Request, res: Response, next: NextFuncti
 	}
 };
 
-export const getUserOrders = async (req: Request<OrderRouteParams>, res: Response, next: NextFunction): Promise<void> => {
+export const getUserOrders = async (
+	req: Request<OrderRouteParams>,
+	res: Response,
+	next: NextFunction,
+): Promise<void> => {
 	try {
 		const orders: OrderDocument[] = await findOrdersOfUser(req.params.id);
 		const ordersDto: OrderDto[] = orders.map(toOrderDto);
@@ -60,7 +69,7 @@ export const createOfflineOrder = async (
 	next: NextFunction,
 ): Promise<void> => {
 	try {
-		const order: OrderDocument = await createPendingOrder(req.user, req.body);
+		const order: OrderDocument = await createPendingOfflineOrder(req.user, req.body);
 		const orderDto: OrderDto = toOrderDto(order);
 
 		res.status(201).json({

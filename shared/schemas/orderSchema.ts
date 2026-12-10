@@ -7,20 +7,20 @@ import { PAYMENT_METHODS } from '#enums/paymentMethods';
 export const orderSchema = new Schema({
 	totalAmount: {
 		type: Number,
-		required: [true, 'Please tell us your name of event'],
+		required: [true, 'Podaj kwotę zamówienia.'],
 	},
 	date: {
 		type: Date,
-		required: [true, 'Please tell us your date of event'],
+		required: [true, 'Podaj datę zamówienia.'],
 	},
 	userId: {
 		type: Schema.Types.ObjectId,
 		ref: 'User',
-		required: [true, 'Please tell us your user of event'],
+		required: [true, 'Podaj użytkownika zamówienia.'],
 	},
 	currency: {
 		type: String,
-		required: [true, 'Please tell us your currency of event'],
+		required: [true, 'Podaj walutę zamówienia.'],
 		enum: CURRENCIES,
 	},
 	tickets: [ticketSchema],
@@ -30,7 +30,7 @@ export const orderSchema = new Schema({
 	},
 	countOfTickets: {
 		type: Number,
-		required: [true, 'Please tell us your quantity'],
+		required: [true, 'Podaj liczbę biletów.'],
 		min: 1,
 		max: 999,
 	},
@@ -49,4 +49,3 @@ export const orderSchema = new Schema({
 
 orderSchema.virtual('user', { ref: 'User', localField: 'userId', foreignField: '_id', justOne: true });
 orderSchema.virtual('event', { ref: 'Event', localField: 'eventId', foreignField: '_id', justOne: true });
-

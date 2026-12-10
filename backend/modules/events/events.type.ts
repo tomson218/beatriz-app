@@ -1,21 +1,16 @@
-import type { Event, EventType } from '@beatriz/shared/events';
+import type { Event, EventDto } from '@beatriz/shared/events';
 
 export interface EventRouteParams {
-	id: string;
+	id: EventDto['_id'];
 }
 
-export type EventWithDiscount = Event & { discount?: number };
+export type EventWithCurrentPrices = Event & { priceMultiplier?: number };
 
-/** Dane z formularza tworzenia wydarzenia (multipart): liczby i listy przychodzą jako napisy. */
-export interface CreateEventInput {
-	name: string;
+export type CreateEventInput = Pick<Event, 'name' | 'description' | 'type' | 'seatRequired'> & {
 	date: string;
-	description: string;
-	type: EventType;
-	seatRequired: boolean;
 	star: string;
 	sectors: string;
 	child: string;
 	normal: string;
 	vip: string;
-}
+};

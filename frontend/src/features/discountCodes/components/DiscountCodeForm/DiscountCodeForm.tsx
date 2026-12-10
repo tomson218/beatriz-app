@@ -6,6 +6,9 @@ import useApplyDiscountCodeMutation from '@/features/discountCodes/api/mutations
 import { useContext } from 'react';
 import OrderContext, { type OrderContextType } from '@/features/orders/context/OrderContext';
 import classes from './DiscountCodeForm.module.css';
+import { getOrderTotal } from '@/features/orders/utils/orderTotal';
+import { applyDiscount } from '@/features/orders/utils/discountCode';
+import type { AxiosError } from 'axios';
 
 interface DiscountError {
 	message: string;
@@ -13,11 +16,10 @@ interface DiscountError {
 }
 
 const DiscountCodeForm = () => {
-	const { setOrder, totalPrice, setTotalPrice } = useContext<OrderContextType>(OrderContext);
+	const { order, setOrder, totalPrice, setTotalPrice } = useContext<OrderContextType>(OrderContext);
 
 	const discountRef = useRef<HTMLInputElement>(null);
 
-	const [discountPercent, setDiscountPercent] = useState<number>(0);
 	const [discountError, setDiscountError] = useState<DiscountError>({
 		message: '',
 		visible: false,
@@ -33,33 +35,26 @@ const DiscountCodeForm = () => {
 			visible: false,
 		});
 
-		const enteredCode = discountRef.current.value.trim();
+		const enteredCode = discountRef.current?.value.trim() ?? '';
 
 		try {
 			const response = await applyDiscountCode({ enteredCode, totalPrice });
 
 			const discount = response.data?.discount;
-			const hasDiscount = !!discount;
 
-			if (hasDiscount) {
-				setDiscountPercent(discount);
-
-				setOrder(prevOrder => {
-					const updatedOrder = prevOrder.map(item => ({ ...item, price: item.price * (1 - discount) }));
-					localStorage.setItem('ORDERS', JSON.stringify(updatedOrder));
-					const totalAmount = updatedOrder.reduce((sum, item) => sum + item.price, 0);
-					setTotalPrice(totalAmount);
-					localStorage.setItem('totalPrice', JSON.stringify(totalAmount));
-					localStorage.setItem('code', JSON.stringify(enteredCode));
-					return updatedOrder;
-				});
+			if (discount) {
+				const discountedOrder = applyDiscount(order, discount);
+				setOrder(discountedOrder);
+				setTotalPrice(getOrderTotal(discountedOrder));
+				sessionStorage.setItem('code', JSON.stringify(enteredCode));
 			}
 		} catch (error) {
 			console.error('Error applying discount code:', error);
 
-			const isBadRequest = error.response?.status === 400;
-			const isCodeAlreadyApplied = error.response?.status === 409;
-			const isCodeNotFound = error.response?.status === 404;
+			const status = (error as AxiosError).response?.status;
+			const isBadRequest = status === 400;
+			const isCodeAlreadyApplied = status === 409;
+			const isCodeNotFound = status === 404;
 
 			if (isCodeAlreadyApplied) {
 				setDiscountError({
@@ -89,19 +84,9 @@ const DiscountCodeForm = () => {
 			<Label htmlFor='discountCode' className={classes.label}>
 				Podaj kod zniżkowy:
 			</Label>
-			<Input
-				type='text'
-				id='discountCode'
-				ref={discountRef}
-				required
-				minLength={5}
-			/>
-			<Button type='submit'>
-				Użyj kodu
-			</Button>
-			{discountError.visible && (
-				<p className={classes.error}>{discountError.message}</p>
-			)}
+			<Input type='text' id='discountCode' ref={discountRef} required minLength={5} />
+			<Button type='submit'>Użyj kodu</Button>
+			{discountError.visible && <p className={classes.error}>{discountError.message}</p>}
 		</form>
 	);
 };

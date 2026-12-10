@@ -9,7 +9,7 @@ export interface AuthUser {
 	role: UserRole;
 }
 
-/** Odpowiedź logowania i rejestracji: `{ status, data: { accessToken, user } }`. */
+/** Login and sign-up response: `{ status, data: { accessToken, user } }`. */
 export type AuthResponse = ApiResponse<{
 	accessToken: string;
 	user: UserDto;
@@ -28,13 +28,14 @@ export type LoginUserRequest = Pick<User, 'email' | 'password'>;
 export type LoginRequest = LoginUserRequest;
 
 export interface GoogleLoginRequest {
+	/** Google ID token (JWT credential); the only field the backend reads. */
 	authCode: string;
-	clientId: string;
-	selectBy: string;
+	clientId?: string;
+	selectBy?: string;
 }
 
-// `type` zamiast `interface`: tylko aliasy typów mają niejawną sygnaturę indeksu, więc pasują do `Record<string, unknown>`
-// w `FacebookLoginData` (SDK Facebooka zwraca obiekty z dodatkowymi polami).
+// `type` instead of `interface`: only type aliases have an implicit index signature, so they fit `Record<string, unknown>`
+// in `FacebookLoginData` (the Facebook SDK returns objects with extra fields).
 export type FacebookTokens = {
 	accessToken: string;
 	userID: string;
@@ -54,8 +55,8 @@ export interface FacebookLoginRequest {
 }
 
 /**
- * Stan formularza logowania przez Facebooka: dane z SDK uzupełniają się etapami (najpierw tokeny, potem profil),
- * a pola SDK są opcjonalne. Kompletność sprawdza `isFacebookDataReady`, która zawęża typ do `FacebookLoginRequest`.
+ * State of the Facebook login form: the SDK data arrives in steps (first the tokens, then the profile),
+ * and the SDK fields are optional. `isFacebookDataReady` checks that it is complete and narrows the type to `FacebookLoginRequest`.
  */
 export interface FacebookLoginData {
 	tokens: (Partial<FacebookTokens> & Record<string, unknown>) | null;

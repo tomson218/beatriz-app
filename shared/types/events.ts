@@ -8,12 +8,12 @@ export type EventType = (typeof EVENT_TYPES)[number];
 
 export interface EventDto extends Omit<Event, '_id' | 'createdAt' | 'updatedAt'> {
 	_id: string;
-	/** Rabat zależny od liczby dni do wydarzenia. */
-	discount?: number;
+	/** Price multiplier that depends on the number of days until the event, e.g. 0.75 (-25%) or 1.1 (+10%). */
+	priceMultiplier?: number;
 }
 
 export interface EventIdParams {
-	eventId: string;
+	eventId: EventDto['_id'];
 }
 
 export interface EventFilter {
@@ -30,14 +30,19 @@ export type GetAllEventsResponse = ListResponse<'events', EventDto>;
 
 export type EventResponse = ItemResponse<'event', EventDto>;
 
-export type EventRequest = Pick<Event, 'name' | 'star' | 'description' | 'seatRequired' | 'sectors' | 'prices' | 'type'> & {
+export type EventRequest = Pick<
+	Event,
+	'name' | 'star' | 'description' | 'seatRequired' | 'sectors' | 'prices' | 'type'
+> & {
 	date: string;
 	image?: string;
 };
 
 export type CreateEventRequest = EventRequest;
 
-export type UpdateEventRequest = Partial<Pick<Event, 'name' | 'date' | 'star' | 'description' | 'seatRequired' | 'sectors' | 'image' | 'prices' | 'type'>>;
+export type UpdateEventRequest = Partial<
+	Pick<Event, 'name' | 'date' | 'star' | 'description' | 'seatRequired' | 'sectors' | 'image' | 'prices' | 'type'>
+>;
 
 export interface DeleteEventResponse {
 	message: string;

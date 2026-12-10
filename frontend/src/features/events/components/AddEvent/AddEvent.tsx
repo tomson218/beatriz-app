@@ -1,213 +1,103 @@
 import useAddNewEventMutation from '@/features/events/api/mutations/useAddNewEventMutation';
-import { useState, useRef } from 'react';
+import { useState, type FormEvent } from 'react';
 import classes from './AddEvent.module.css';
 import { Button } from '@/shared/components/ui/Button/Button';
 import { Input } from '@/shared/components/ui/Input/Input';
 import { Label } from '@/shared/components/ui/Label/Label';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/shared/components/ui/Select/Select';
-import Sector from '@/features/tickets/components/Sector/Sector';
+import SectorPicker from '@/features/events/components/SectorPicker/SectorPicker';
+import TicketPricesFields from '@/features/events/components/TicketPricesFields/TicketPricesFields';
 import { EVENT_TYPE_OPTIONS } from '@beatriz/shared/constants/eventTypes';
-import { SECTORS } from '@beatriz/shared/enums/sectors';
+import type { EventType } from '@beatriz/shared/events';
+import type { SectorName } from '@beatriz/shared/tickets';
 
+/** Admin form for a new event; sent as multipart form data (with the image). */
 const AddEvent = () => {
-	const { mutate: newEvent } = useAddNewEventMutation();
+	const { mutate: addEvent } = useAddNewEventMutation();
 
-	const [selectedSectors, setSelectedSectors] = useState<string[]>([]);
-	const [selectedType, setSelectedType] = useState<string>('concert');
+	const [selectedSectors, setSelectedSectors] = useState<SectorName[]>([]);
+	const [selectedType, setSelectedType] = useState<EventType>('concert');
 
-	const descriptionRef = useRef<HTMLInputElement>(null);
-	const dateRef = useRef<HTMLInputElement>(null);
-	const starsRef = useRef<HTMLInputElement>(null);
-	const imageRef = useRef<HTMLInputElement>(null);
-	const seatRequiredRef = useRef<HTMLInputElement>(null);
-	const normalRef = useRef<HTMLInputElement>(null);
-	const vipRef = useRef<HTMLInputElement>(null);
-	const childRef = useRef<HTMLInputElement>(null);
-	const nameRef = useRef<HTMLInputElement>(null);
-
-	const isSectorSelected = (sector: string) => selectedSectors.includes(sector);
-
-	const handleSelectSector = (sector: string) => {
-		if (isSectorSelected(sector)) {
-			setSelectedSectors(prev =>
-				prev.filter(selectedSector => selectedSector !== sector).sort(),
-			);
-		} else {
-			setSelectedSectors(prev => [...prev, sector].sort());
-		}
-	};
-
-	const handleAddEvent = (e: React.FormEvent<HTMLFormElement>) => {
+	const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
 
-		const formData = new FormData();
-		formData.append('description', descriptionRef.current?.value ?? '');
-		formData.append('date', dateRef.current?.value ?? '');
-		formData.append('star', starsRef.current?.value ?? '');
-		const selectedImage = imageRef.current?.files?.[0];
+		// Inputs are read by their `name`; the values the native form cannot hold are set here.
+		const formData = new FormData(e.currentTarget);
+		formData.set('seatRequired', String(formData.has('seatRequired')));
+		formData.set('sectors', selectedSectors.join(',')); // the backend expects "A,B,C"
+		formData.set('type', selectedType);
 
-		if (selectedImage) {
-			formData.append('image', selectedImage);
-		}
-		formData.append('seatRequired', seatRequiredRef.current?.checked ?? false);
-		formData.append('normal', String(normalRef.current?.value ?? '0'));
-		formData.append('vip', String(vipRef.current?.value ?? '0'));
-		formData.append('child', String(childRef.current?.value ?? '0'));
-		formData.append('name', nameRef.current?.value ?? '');
-		formData.append('sectors', selectedSectors);
-		formData.append('type', selectedType);
-
-		newEvent(formData);
+		addEvent(formData);
 	};
 
 	return (
 		<>
-			<h1 className={classes.heading}>
-				Dodawanie nowego wydarzenia
-			</h1>
-			<form
-				action='/api/events'
-				method='post'
-				className={`${classes.form} ${classes['form-container']}`}
-				encType='multipart/form-data'
-				onSubmit={handleAddEvent}>
- 			<fieldset className={classes['grid-container']}>
- 				<section className={classes['input-group']}>
- 					<article>
- 						<Label htmlFor='description'>
- 							Opis
- 						</Label>
+			<h1 className={classes.heading}>Dodawanie nowego wydarzenia</h1>
+			<form className={`${classes.form} ${classes['form-container']}`} onSubmit={handleSubmit}>
+				<fieldset className={classes['grid-container']}>
+					<section className={classes['input-group']}>
+						<article>
+							<Label htmlFor='description'>Opis</Label>
 
- 						<textarea id='description' name='description' className={classes.input} ref={descriptionRef} required></textarea>
- 					</article>
+							<textarea id='description' name='description' className={classes.input} required></textarea>
+						</article>
 
- 					<article>
- 						<Label htmlFor='date'>
- 							Data
- 						</Label>
- 						<Input type='datetime-local' id='date' name='date' ref={dateRef} required />
- 					</article>
- 				</section>
+						<article>
+							<Label htmlFor='date'>Data</Label>
+							<Input type='datetime-local' id='date' name='date' required />
+						</article>
+					</section>
 
- 				<section className={classes['input-group']}>
- 					<article className={classes.block}>
- 						<Label htmlFor='stars'>
- 							Gwiazdy
- 						</Label>
- 						<Input type='text' id='stars' name='stars' ref={starsRef} required />
- 					</article>
+					<section className={classes['input-group']}>
+						<article className={classes.block}>
+							<Label htmlFor='stars'>Gwiazdy</Label>
+							<Input type='text' id='stars' name='star' required />
+						</article>
 
- 					<article className={classes.block}>
- 						<Label htmlFor='name'>
- 							Nazwa
- 						</Label>
- 						<Input type='text' id='name' name='name' ref={nameRef} required />
- 					</article>
- 				</section>
+						<article className={classes.block}>
+							<Label htmlFor='name'>Nazwa</Label>
+							<Input type='text' id='name' name='name' required />
+						</article>
+					</section>
 
- 				<section className={classes['input-group']}>
- 					<article className={classes.block}>
- 						<Label htmlFor='type'>Typ</Label>
- 						<Select value={selectedType} onValueChange={setSelectedType}>
- 							<SelectTrigger id='type'>
- 								<SelectValue />
- 							</SelectTrigger>
- 							<SelectContent>
- 								{EVENT_TYPE_OPTIONS.map(({ value, label }) => (
- 									<SelectItem key={value} value={value}>
- 										{label}
- 									</SelectItem>
- 								))}
- 							</SelectContent>
- 						</Select>
- 					</article>
+					<section className={classes['input-group']}>
+						<article className={classes.block}>
+							<Label htmlFor='type'>Typ</Label>
+							<Select value={selectedType} onValueChange={value => setSelectedType(value as EventType)}>
+								<SelectTrigger id='type'>
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									{EVENT_TYPE_OPTIONS.map(({ value, label }) => (
+										<SelectItem key={value} value={value}>
+											{label}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+						</article>
 
- 					<article className={classes.block}>
- 						<Label htmlFor='image'>
- 							Zdjęcie
- 						</Label>
- 						<Input type='file' id='image' name='image' ref={imageRef} required />
- 					</article>
- 				</section>
+						<article className={classes.block}>
+							<Label htmlFor='image'>Zdjęcie</Label>
+							<Input type='file' id='image' name='image' required />
+						</article>
+					</section>
 
- 			<p className={classes['image-section']}>
- 				Wybierz sektory
- 			</p>
+					<p className={classes['image-section']}>Wybierz sektory</p>
 
- 				<section className={classes.container}>
- 					<figure className={classes['hala-container']}>
- 						<div className={classes['hala-grid']}>
-  						{SECTORS.map((sectorName, index) => (
- 								<Sector
- 									key={sectorName}
- 									sectorName={sectorName}
- 									isSelected={isSectorSelected(sectorName)}
- 									isDisabled={false}
- 									index={index}
- 									onClick={handleSelectSector}
- 								/>
- 							))}
- 							<div className={classes.hala}></div>
- 						</div>
- 					</figure>
- 				</section>
+					<SectorPicker selectedSectors={selectedSectors} onChange={setSelectedSectors} />
 
- 			<aside className={classes.block}>
- 				<Label htmlFor='seatRequired'>
- 					Miejsce siedzące wymagane:
- 				</Label>
- 				<Input type='checkbox' id='seatRequired' name='seatRequired' ref={seatRequiredRef} />
- 			</aside>
+					<aside className={classes.block}>
+						<Label htmlFor='seatRequired'>Miejsce siedzące wymagane:</Label>
+						<Input type='checkbox' id='seatRequired' name='seatRequired' />
+					</aside>
 
- 			<h1 className={classes['prices-heading']}>
- 				Ceny biletów
- 			</h1>
+					<TicketPricesFields />
+				</fieldset>
 
- 			<section className={classes['tickets-prices']}>
- 				<article>
- 					<Label htmlFor='normal'>
- 						Normalny
- 					</Label>
- 						<Input
- 							type='number'
- 							id='normal'
- 							name='normal'
- 							ref={normalRef}
- 							required
- 						/>
- 				</article>
-
- 				<article>
- 					<Label htmlFor='vip'>
- 						VIP
- 					</Label>
- 						<Input
- 							type='number'
- 							id='vip'
- 							name='vip'
- 							ref={vipRef}
- 							required
- 						/>
- 				</article>
-
- 				<article>
- 					<Label htmlFor='child'>
- 						Dziecięcy
- 					</Label>
- 						<Input
- 							type='number'
- 							id='child'
- 							name='child'
- 							ref={childRef}
- 							required
- 						/>
- 				</article>
- 			</section>
- 			</fieldset>
-
- 			<footer className={classes['submit-button-container']}>
- 				<Button>Dodaj</Button>
- 			</footer>
+				<footer className={classes['submit-button-container']}>
+					<Button>Dodaj</Button>
+				</footer>
 			</form>
 		</>
 	);

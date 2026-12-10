@@ -1,159 +1,77 @@
 import { useState, useEffect, useMemo, useContext } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import useCreateCheckoutSessionMutation from '@/features/orders/api/mutations/useCreateCheckoutSessionMutation';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import useGetEventByIdQuery from '@/features/events/api/queries/useGetEventByIdQuery';
 import { Button } from '@/shared/components/ui/Button/Button';
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from '@/shared/components/ui/Dialog/Dialog';
+import ErrorDialog from '@/shared/components/ErrorDialog/ErrorDialog';
 import classes from './TicketChoice.module.css';
-import Order from '@/features/orders/components/Order/Order';
-import useAddUserCartMutation from '@/features/orders/api/mutations/useAddUserCartMutation';
-import OrderContext, { type OrderContextType } from '@/features/orders/context/OrderContext';
+import OrderTicketCard from '@/features/orders/components/OrderTicketCard/OrderTicketCard';
+import OrderContext from '@/features/orders/context/OrderContext';
 import OrderWithOutSeats from '@/features/orders/components/OrderWithoutSeats/OrderWithoutSeats';
 import TotalAmount from '@/features/orders/components/TotalAmount/TotalAmount';
-import type { Prices, Event } from '@beatriz/shared/events';
-import type { TicketType } from '@beatriz/shared/tickets';
-import type { CartTicket } from '@beatriz/shared/orders';
-import { ASSET_BASE_URL } from '@/shared/api/apiConfig';
-import { NO_SEAT, isNoSeatPlaceholder } from '@/features/tickets/utils/seats';
+import { getOrderTotal } from '@/features/orders/utils/orderTotal';
+import type { BlockType } from '@beatriz/shared/tickets';
+import { NO_SEAT } from '@/features/tickets/utils/seats';
+import {
+	buildSeatOrder,
+	getInitialSeatPrices,
+	getTicketTypeByPrice,
+	parseSeatsParam,
+	updateSeatPrice,
+	type SeatPrices,
+} from '@/features/tickets/utils/ticketChoice';
 
-/** Cena biletu dla danego miejsca (klucz: numer miejsca albo NO_SEAT). */
-type SeatPrices = Record<string, number>;
-
-/** Sprawdza czy pozycja zamówienia dotyczy danego miejsca (lub zamówienia bez miejsc, gdy seat to NO_SEAT). */
-const isOrderItemForSeat = (item: CartTicket, seat: string): boolean => {
-	const isSameSeat = item?.seating === seat;
-	const hasNoSeating = !item?.seating;
-	const isNoSeatSelected = isNoSeatPlaceholder(seat);
-	const isItemWithoutSeatMatching = hasNoSeating && isNoSeatSelected;
-
-	return isSameSeat || isItemWithoutSeatMatching;
-};
-
-const getTicketTypeByPrice = (prices: Prices, value: number): TicketType | undefined => {
-	return Object.keys(prices).find(key => prices[key as TicketType] === value) as TicketType | undefined;
-};
-
+/** Ticket type per seat (or ticket counts per type when the event has no numbered seats). */
 const TicketChoice = () => {
-	const params = Object.fromEntries(new URLSearchParams(window.location.search));
-	const { eventId, sector, seats, block } = params;
+	const location = useLocation();
+	const [searchParams] = useSearchParams();
+	const eventId = searchParams.get('eventId') ?? '';
+	const sector = searchParams.get('sector') ?? '';
+	const block = searchParams.get('block') as BlockType;
+	const seats = searchParams.get('seats') ?? undefined;
 
-	const [isError, setIsError] = useState<boolean>(false);
-	const [isOpen, setIsOpen] = useState<boolean>(false);
+	const [isError, setIsError] = useState(false);
+	const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-	const handleIsErrorChange = (error: boolean) => {
-		setIsError(error);
-	};
-
-	const { setTotalPrice } = useContext<OrderContextType>(OrderContext);
-
-	const { order, setOrder } = useContext<OrderContextType>(OrderContext);
-
-	const { mutate: createCheckoutSession } = useCreateCheckoutSessionMutation();
+	const { order, setOrder, setTotalPrice } = useContext(OrderContext);
 
 	const {
 		data: eventDetails,
 		isLoading: isEventDetailsLoading,
 		error: eventDetailsError,
 	} = useGetEventByIdQuery(eventId);
-	const { mutate: addCart } = useAddUserCartMutation();
 
 	const [ticketsPrice, setTicketsPrice] = useState<SeatPrices>({});
 
-	const hasSeatsParam = Boolean(seats);
-	const isSeatsParamBlank = seats?.trim() === '';
-	const hasSeats = hasSeatsParam && !isSeatsParamBlank;
-
-	const location = useLocation();
 	const currentUrl = `${location.pathname}${location.search}`;
 
-	const seatsArray = useMemo(() => {
-		return hasSeats ? seats.split(',') : [NO_SEAT];
-	}, [seats]);
+	const seatsArray = useMemo(() => parseSeatsParam(seats), [seats]);
 
 	useEffect(() => {
 		if (eventDetails) {
-			const prices = eventDetails.prices || {};
-			const pricesObj = seatsArray.reduce<SeatPrices>((acc, seat) => {
-				acc[seat] = prices.normal;
-				return acc;
-			}, {});
-			setTicketsPrice(pricesObj);
+			setTicketsPrice(getInitialSeatPrices(eventDetails, seatsArray));
 		}
 	}, [eventDetails, seatsArray]);
 
 	useEffect(() => {
 		if (eventDetails) {
-			setOrder(prevOrder => {
-				const newOrder = seatsArray.map(seat => {
-					// ticketsPrice jest ustawiane w osobnym efekcie, więc przy pierwszym renderze może być jeszcze puste.
-					const seatPrice = ticketsPrice[seat] ?? eventDetails.prices?.normal;
-
-					return {
-					eventId,
-					sector,
-					block,
-					name: eventDetails.name,
-					date: eventDetails.date,
-					images: [`${ASSET_BASE_URL}/images/events/${eventDetails.image}`],
-					seating: isNoSeatPlaceholder(seat) ? undefined : seat,
-					price: seatPrice,
-					type: getTicketTypeByPrice(eventDetails.prices, seatPrice),
-				};
-				});
-
-				localStorage.setItem('ORDERS', JSON.stringify(newOrder));
-				// Zamówienie budowane od nowa nie ma już rabatu, więc zapamiętany kod rabatowy przestaje być aktualny.
-				localStorage.removeItem('code');
-
-				return newOrder;
-			});
+			// ticketsPrice is set by a separate effect, so it can still be empty on the first render.
+			setOrder(buildSeatOrder(eventDetails, seatsArray, ticketsPrice, { eventId, sector, block }));
+			// A rebuilt order has no discount any more, so the remembered discount code is no longer valid.
+			sessionStorage.removeItem('code');
 		}
 	}, [eventDetails, ticketsPrice, seatsArray, eventId, sector]);
 
 	useEffect(() => {
-		const totalAmount = hasSeats ? order.reduce((sum, item) => sum + item?.price, 0) : ticketsPrice[NO_SEAT] || 0;
+		// The cart holds every ticket, also without seats (`OrderWithoutSeats` fills it), so its sum is the total.
+		setTotalPrice(getOrderTotal(order));
+	}, [order, setTotalPrice]);
 
-		setTotalPrice(totalAmount);
-		localStorage.setItem('totalPrice', JSON.stringify(totalAmount));
-	}, [order, ticketsPrice, hasSeats, setTotalPrice]);
+	/** `OrderTicketCard` passes the price of the chosen ticket type (a number), not a change event. */
+	const handleChangePrice = (price: number, seat: string) => {
+		const ticketType = getTicketTypeByPrice(eventDetails?.prices ?? {}, price);
 
-	const handleChangePrice = (e: React.ChangeEvent<HTMLSelectElement>, seat: string) => {
-		const price = parseFloat(e.target.value);
-
-		const ticketType = getTicketTypeByPrice(eventDetails.prices, price);
-
-		setTicketsPrice(prevPrices => ({
-			...prevPrices,
-			[seat]: price,
-		}));
-		setOrder(prevOrder => {
-			return prevOrder.map((item: CartTicket) => {
-				if (isOrderItemForSeat(item, seat)) {
-					return {
-						...item,
-						price: price,
-						type: ticketType,
-					};
-				}
-				return item;
-			});
-		});
-	};
-
-	const sendData = () => {
-		createCheckoutSession(order);
-	};
-
-	const saveOrder = () => {
-		localStorage.setItem('order', JSON.stringify(order));
-		addCart(order);
+		setTicketsPrice(prevPrices => ({ ...prevPrices, [seat]: price }));
+		setOrder(prevOrder => updateSeatPrice(prevOrder, seat, price, ticketType));
 	};
 
 	if (isEventDetailsLoading) {
@@ -170,77 +88,49 @@ const TicketChoice = () => {
 	}
 
 	const isSeatedOrder = seats !== undefined;
-	const isOrderWithoutSeats = seats === undefined;
-	const canGoToSummary = !isError;
+	const nextUrl = isError ? currentUrl : `/summary?eventId=${eventId}`;
 
 	return (
 		<main>
-			<h2 className={classes['page-title']}>
-				Wybór typu biletów
-			</h2>
+			<h2 className={classes['page-title']}>Wybór typu biletów</h2>
 			<section className={classes['grid-container']}>
 				{isSeatedOrder &&
-					order.map((orderItem, index) => (
-						<Order
+					order.map(orderItem => (
+						<OrderTicketCard
 							key={`${orderItem.seating || NO_SEAT}-${orderItem.price}`}
-							ticket={{
-								eventId: orderItem.eventId,
-								sector: orderItem.sector,
-								seat: orderItem.seating,
-								block: orderItem.block,
-							}}
+							ticket={orderItem}
 							eventDetails={eventDetails}
-							onChangePrice={e => handleChangePrice(e, orderItem.seating || NO_SEAT)}
-							price={orderItem?.price}
-							type={orderItem?.type}
+							onChangePrice={price => handleChangePrice(price, orderItem.seating || NO_SEAT)}
 							isChoice
 						/>
 					))}
 			</section>
 
-			{isOrderWithoutSeats && (
+			{!isSeatedOrder && (
 				<OrderWithOutSeats
 					eventDetails={eventDetails}
 					block={block}
 					sector={sector}
-					onChangeIsError={handleIsErrorChange}
+					onChangeIsError={setIsError}
 				/>
 			)}
 
 			<TotalAmount />
 
 			<footer className={classes.buttons}>
-				<Link to={canGoToSummary ? `/summary?eventId=${eventId}` : currentUrl}>
-					<Button
-						size='lg'
-						onClick={() => {
-							if (isError) {
-								setIsOpen(true);
-							}
-						}}>
+				<Link to={nextUrl}>
+					<Button size='lg' onClick={() => isError && setIsDialogOpen(true)}>
 						Przejdź do podsumowania
 					</Button>
 				</Link>
 			</footer>
-			<Dialog open={isOpen} onOpenChange={setIsOpen}>
-				<DialogContent className='sm:max-w-md border-red-700 bg-red-600 text-white'>
-					<DialogHeader>
-						<DialogTitle className='text-white'>Błąd!</DialogTitle>
-						<DialogDescription className='text-red-50'>
-							Łączna liczba wybranych biletów ma być równa sumie liczby typów biletów.
-						</DialogDescription>
-					</DialogHeader>
-					<DialogFooter>
-						<Button
-							type='button'
-							variant='outline'
-							className='border-white bg-white text-red-700 hover:bg-red-50'
-							onClick={() => setIsOpen(false)}>
-							OK
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+
+			<ErrorDialog
+				isOpen={isDialogOpen}
+				onOpenChange={setIsDialogOpen}
+				title='Błąd!'
+				description='Łączna liczba wybranych biletów ma być równa sumie liczby typów biletów.'
+			/>
 		</main>
 	);
 };

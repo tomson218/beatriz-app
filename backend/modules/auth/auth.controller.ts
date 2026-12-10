@@ -5,7 +5,6 @@ import {
 	createAuthTokens,
 	getRefreshTokenFromRequest,
 	setRefreshTokenCookie,
-	type AuthTokens,
 } from '../../utils/authTokens.ts';
 import {
 	authenticateUser,
@@ -16,9 +15,15 @@ import {
 	sendWelcomeEmail,
 } from './auth.service.ts';
 import type { AuthUserRequest, FacebookLoginRequest, GoogleLoginRequest, LoginRequest } from '@beatriz/shared/auth';
-import type { UserDto } from '@beatriz/shared/users';
 import type { UserDocument } from '../users/users.type.ts';
-import type { SocialLoginResult } from './auth.type.ts';
+
+const sendAuthResponse = (res: Response, user: UserDocument, statusCode: number): void => {
+	const userDto = toUserDto(user);
+	const { accessToken, refreshToken } = createAuthTokens(userDto._id);
+
+	setRefreshTokenCookie(res, refreshToken);
+	res.status(statusCode).json({ status: 'success', data: { accessToken, user: userDto } });
+};
 
 export const logout = (req: Request, res: Response, next: NextFunction): void => {
 	try {
@@ -36,15 +41,12 @@ export const signup = async (
 	next: NextFunction,
 ): Promise<void> => {
 	try {
-		const user: UserDocument = await registerUser(req.body);
-		const userDto: UserDto = toUserDto(user);
-		const { accessToken, refreshToken }: AuthTokens = createAuthTokens(userDto._id);
+		const user = await registerUser(req.body);
+		sendAuthResponse(res, user, 201);
 
-		setRefreshTokenCookie(res, refreshToken);
-		res.status(201).json({ status: 'success', data: { accessToken, user: userDto } });
-
-		// Odpowiedź 201 już poszła, więc błąd wysyłki powitalnego maila możemy tylko zalogować.
-		await sendWelcomeEmail(user).catch((error: unknown) => console.error('Welcome email could not be sent:', error));
+		await sendWelcomeEmail(user).catch((error: unknown) =>
+			console.error('Welcome email could not be sent:', error),
+		);
 	} catch (error) {
 		next(error);
 	}
@@ -56,12 +58,8 @@ export const login = async (
 	next: NextFunction,
 ): Promise<void> => {
 	try {
-		const user: UserDocument = await authenticateUser(req.body.email, req.body.password);
-		const userDto: UserDto = toUserDto(user);
-		const { accessToken, refreshToken }: AuthTokens = createAuthTokens(userDto._id);
-
-		setRefreshTokenCookie(res, refreshToken);
-		res.status(200).json({ status: 'success', data: { accessToken, user: userDto } });
+		const user = await authenticateUser(req.body.email, req.body.password);
+		sendAuthResponse(res, user, 200);
 	} catch (error) {
 		next(error);
 	}
@@ -69,12 +67,8 @@ export const login = async (
 
 export const refreshAccessToken = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
 	try {
-		const user: UserDocument = await getUserFromRefreshToken(getRefreshTokenFromRequest(req));
-		const userDto: UserDto = toUserDto(user);
-		const { accessToken, refreshToken }: AuthTokens = createAuthTokens(userDto._id);
-
-		setRefreshTokenCookie(res, refreshToken);
-		res.status(200).json({ status: 'success', data: { accessToken, user: userDto } });
+		const user = await getUserFromRefreshToken(getRefreshTokenFromRequest(req));
+		sendAuthResponse(res, user, 200);
 	} catch (error) {
 		next(error);
 	}
@@ -86,12 +80,9 @@ export const googleLogin = async (
 	next: NextFunction,
 ): Promise<void> => {
 	try {
-		const { user, isNewUser }: SocialLoginResult = await loginWithGoogle(req.body.authCode);
-		const userDto: UserDto = toUserDto(user);
-		const { accessToken, refreshToken }: AuthTokens = createAuthTokens(userDto._id);
-
-		setRefreshTokenCookie(res, refreshToken);
-		res.status(isNewUser ? 201 : 200).json({ status: 'success', data: { accessToken, user: userDto } });
+		const { user, isNewUser } = await loginWithGoogle(req.body.authCode);
+		const statusCode = isNewUser ? 201 : 200;
+		sendAuthResponse(res, user, statusCode);
 	} catch (error) {
 		next(error);
 	}
@@ -104,12 +95,9 @@ export const facebookLogin = async (
 ): Promise<void> => {
 	try {
 		const { tokens, userProfile } = req.body;
-		const { user, isNewUser }: SocialLoginResult = await loginWithFacebook(tokens, userProfile);
-		const userDto: UserDto = toUserDto(user);
-		const { accessToken, refreshToken }: AuthTokens = createAuthTokens(userDto._id);
-
-		setRefreshTokenCookie(res, refreshToken);
-		res.status(isNewUser ? 201 : 200).json({ status: 'success', data: { accessToken, user: userDto } });
+		const { user, isNewUser } = await loginWithFacebook(tokens, userProfile);
+		const statusCode = isNewUser ? 201 : 200;
+		sendAuthResponse(res, user, statusCode);
 	} catch (error) {
 		next(error);
 	}

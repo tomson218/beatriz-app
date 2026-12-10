@@ -13,13 +13,12 @@ const useUpdateUserDetailsMutation = () => {
 	return useMutation({
 		mutationFn: updateUserDetails,
 
-		onSuccess: (data: UserResponse) => {
-			console.log(data);
- 		toast.success('Pomyślnie zaktualizowano dane użytkownika');
+		onSuccess: () => {
+			toast.success('Pomyślnie zaktualizowano dane użytkownika');
 		},
 
 		onError: (error: unknown) => {
-			console.log(error);
+			console.error(error);
 			toast.error('Nie udało się zaktualizować danych użytkownika');
 		},
 	});

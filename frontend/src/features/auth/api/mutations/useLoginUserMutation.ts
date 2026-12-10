@@ -5,7 +5,7 @@ import type { AuthResponse, LoginRequest } from '@beatriz/shared/auth';
 import { API_URL } from '@/shared/api/apiConfig';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { setItemLocalStorage } from '@/shared/utils/localStorage';
+import { saveSession } from '@/features/auth/utils/session';
 
 const useLoginUserMutation = () => {
 	const navigate = useNavigate();
@@ -23,10 +23,8 @@ const useLoginUserMutation = () => {
 			if (isFailedResponse(data)) {
 				throw new Error(data.message);
 			}
-			console.log(data);
-			setItemLocalStorage('token', data.data.accessToken);
+			saveSession(data.data);
 			document.cookie = 'token=' + data.data.accessToken;
-			setItemLocalStorage('user-id', data.data.user._id);
 			toast.success('Pomyślnie zalogowano się');
 			setTimeout(() => {
 				navigate('/home');
@@ -34,7 +32,7 @@ const useLoginUserMutation = () => {
 		},
 
 		onError: (error: Error) => {
-			console.log(`${error}`);
+			console.error(error);
 			toast.error('Logowanie nie powiodło się');
 		},
 	});

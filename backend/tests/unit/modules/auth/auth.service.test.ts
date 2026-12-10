@@ -80,7 +80,11 @@ describe('sendWelcomeEmail', () => {
 	it('sends a welcome email addressed to the user by first name', async () => {
 		await sendWelcomeEmail(fakeUser() as never);
 		const result = vi.mocked(sendEmail).mock.calls[0][0];
-		const expected = { email: 'jan@example.com', subject: 'Witamy w Beatriz App', message: expect.stringMatching(/^Cześć Jan!/) };
+		const expected = {
+			email: 'jan@example.com',
+			subject: 'Witamy w Beatriz App',
+			message: expect.stringMatching(/^Cześć Jan!/),
+		};
 
 		expect(result).toEqual(expected);
 	});
@@ -102,7 +106,7 @@ describe('authenticateUser', () => {
 		['jan@example.com', null],
 	])('throws 400 when email (%s) or password (%s) is missing', async (email, password) => {
 		const result = await catchAsyncError(authenticateUser(email, password));
-		const expected = { statusCode: 400, message: 'Please provide email and password!' };
+		const expected = { statusCode: 400, message: 'Podaj e-mail i hasło.' };
 
 		expect(result).toMatchObject(expected);
 		expect(User.findOne).not.toHaveBeenCalled();
@@ -143,7 +147,7 @@ describe('authenticateUser', () => {
 		User.findOne.mockReturnValue(mockQuery(makeUser()) as never);
 
 		const result = await catchAsyncError(authenticateUser('jan@example.com', 'secret'));
-		const expected = { statusCode: 401, message: 'Incorrect email or password' };
+		const expected = { statusCode: 401, message: 'Nieprawidłowy e-mail lub hasło.' };
 
 		expect(result).toMatchObject(expected);
 	});
@@ -151,9 +155,13 @@ describe('authenticateUser', () => {
 
 describe('getUserFromRefreshToken', () => {
 	it.each([
-		['missing', undefined, 'Refresh token is missing.'],
-		['malformed', 'garbage', 'Invalid or expired refresh token.'],
-		['signed with another secret', jwt.sign({ id: 'user-1' }, 'other-secret'), 'Invalid or expired refresh token.'],
+		['missing', undefined, 'Brak tokenu odświeżania.'],
+		['malformed', 'garbage', 'Token odświeżania jest nieprawidłowy lub wygasł.'],
+		[
+			'signed with another secret',
+			jwt.sign({ id: 'user-1' }, 'other-secret'),
+			'Token odświeżania jest nieprawidłowy lub wygasł.',
+		],
 	])('throws 401 when the token is %s', async (_label, token, message) => {
 		const result = await catchAsyncError(getUserFromRefreshToken(token));
 		const expected = { statusCode: 401, message };
@@ -166,7 +174,7 @@ describe('getUserFromRefreshToken', () => {
 		User.findById.mockResolvedValue(null);
 
 		const result = await catchAsyncError(getUserFromRefreshToken(createAuthTokens('user-1').refreshToken));
-		const expected = { statusCode: 401, message: 'User not found for refresh token.' };
+		const expected = { statusCode: 401, message: 'Nie znaleziono użytkownika dla tokenu odświeżania.' };
 
 		expect(result).toMatchObject(expected);
 	});
@@ -249,7 +257,7 @@ describe('loginWithFacebook', () => {
 		vi.mocked(verifyFacebookToken).mockResolvedValue(false);
 
 		const result = await catchAsyncError(loginWithFacebook(tokens, profile));
-		const expected = { statusCode: 401, message: 'Token is not valid' };
+		const expected = { statusCode: 401, message: 'Token jest nieprawidłowy.' };
 
 		expect(result).toMatchObject(expected);
 		expect(User.findOne).not.toHaveBeenCalled();

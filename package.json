@@ -10,6 +10,19 @@
 		"dev:frontend": "npm --workspace frontend run dev",
 		"dev:backend": "npm --workspace backend run start",
 		"build:frontend": "npm --workspace frontend run build",
-		"typecheck": "npm --workspace frontend run build"
+		"typecheck": "npm --workspace frontend run build",
+		"test": "vitest run",
+		"test:coverage": "npm --workspace backend run test:coverage && npm --workspace frontend run test:coverage",
+		"format": "prettier --write .",
+		"format:check": "prettier --check .",
+		"test:quiet": "vitest run --silent --no-color --reporter=./scripts/vitest-quiet-reporter.mjs",
+		"typecheck:quiet": "npm --silent --workspace frontend run typecheck:quiet && npm --silent --workspace shared run typecheck",
+		"knip": "knip"
+	},
+	"devDependencies": {
+		"eslint-config-prettier": "^9.1.0",
+		"prettier": "^3.3.3",
+		"vitest": "^2.1.9",
+		"knip": "^6.55.0"
 	}
 }

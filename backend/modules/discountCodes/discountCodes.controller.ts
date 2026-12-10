@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { toDiscountCodeDto } from './discountCodes.mapper.ts';
-import { applyDiscountCode as applyCode, createDiscountCode, findAllDiscountCodes } from './discountCodes.service.ts';
+import { applyDiscountCodeForUser, createDiscountCode, findAllDiscountCodes } from './discountCodes.service.ts';
 import type { ApplyDiscountCodeRequest, DiscountCodeDto, DiscountCodeRequest } from '@beatriz/shared/discountCodes';
 import type { DiscountCodeDocument } from './discountCodes.type.ts';
 
@@ -25,7 +25,7 @@ export const applyDiscountCode = async (
 ): Promise<void> => {
 	try {
 		const { enteredCode, totalPrice } = req.body;
-		const discount: number = await applyCode(String(req.user._id), enteredCode, totalPrice);
+		const discount: number = await applyDiscountCodeForUser(String(req.user._id), enteredCode, totalPrice);
 
 		res.status(200).json({ status: 'success', data: { discount } });
 	} catch (error) {

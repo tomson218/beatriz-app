@@ -1,75 +1,66 @@
 import type { EventDto, EventFilter } from '@beatriz/shared/events';
 import { parseEventDate } from './eventDate';
 
-/** Zamienia datę na klucz dnia (`YYYY-MM-DD`), żeby porównywać dni niezależnie od godziny. */
-const toDayKey = (date: string | Date): string => parseEventDate(date).toISOString().split('T')[0];
+// Each check lets every event through when its part of the filter is empty.
 
-const matchesDate = (event: EventDto, filter: EventFilter): boolean => {
-	const isDateFilterEmpty = !filter.date;
-
-	if (isDateFilterEmpty) return true;
-
-	const isSameDay = toDayKey(event.date) === toDayKey(filter.date);
-
-	return isSameDay;
+/** Day key (`YYYY-MM-DD`), so dates compare by day regardless of the time. */
+const toDayKey = (date: string | Date): string => {
+	return parseEventDate(date).toISOString().split('T')[0];
 };
 
-const matchesName = (event: EventDto, filter: EventFilter): boolean => {
-	const isNameFilterEmpty = !filter.name;
-
-	if (isNameFilterEmpty) return true;
-
-	const isNameIncluded = event.name.toLowerCase().includes(filter.name.toLowerCase());
-
-	return isNameIncluded;
+const includesIgnoringCase = (text: string, query: string): boolean => {
+	return text.toLowerCase().includes(query.toLowerCase());
 };
 
-const matchesType = (event: EventDto, filter: EventFilter): boolean => {
-	const isTypeFilterEmpty = filter.type.length === 0;
-	const isTypeSelected = filter.type.includes(event.type);
-
-	return isTypeFilterEmpty || isTypeSelected;
+const matchesDate = (event: EventDto, date: string): boolean => {
+	if (!date) return true;
+	return toDayKey(event.date) === toDayKey(date);
 };
 
-const matchesStar = (event: EventDto, filter: EventFilter): boolean => {
-	const query = filter.star.trim().toLowerCase();
-	const isStarFilterEmpty = !query;
-	const isStarPerforming = event.star.some(star => star.toLowerCase().includes(query));
-
-	return isStarFilterEmpty || isStarPerforming;
+const matchesName = (event: EventDto, name: string): boolean => {
+	if (!name) return true;
+	return includesIgnoringCase(event.name, name);
 };
 
-const matchesSeatRequired = (event: EventDto, filter: EventFilter): boolean => {
-	const isSeatRequiredFilterEmpty = filter.seatRequired.length === 0;
-	const isSeatRequiredSelected = filter.seatRequired.includes(event.seatRequired);
-
-	return isSeatRequiredFilterEmpty || isSeatRequiredSelected;
+const matchesType = (event: EventDto, types: EventFilter['type']): boolean => {
+	if (types.length === 0) return true;
+	return types.includes(event.type);
 };
 
-const matchesPriceRange = (event: EventDto, filter: EventFilter): boolean => {
+const matchesStar = (event: EventDto, star: string): boolean => {
+	const query = star.trim();
+	if (!query) return true;
+	return event.star.some(eventStar => includesIgnoringCase(eventStar, query));
+};
+
+const matchesSeatRequired = (event: EventDto, seatRequired: EventFilter['seatRequired']): boolean => {
+	if (seatRequired.length === 0) return true;
+	return seatRequired.includes(event.seatRequired);
+};
+
+const matchesPrice = (event: EventDto, minPrice: number, maxPrice: number): boolean => {
 	const normalPrice = event.prices?.normal ?? 0;
-
-	const isAboveMinPrice = normalPrice >= filter.minPrice;
-	const isBelowMaxPrice = normalPrice <= filter.maxPrice;
-
-	return isAboveMinPrice && isBelowMaxPrice;
+	return normalPrice >= minPrice && normalPrice <= maxPrice;
 };
 
-/** Sprawdza czy wydarzenie spełnia wszystkie aktywne kryteria filtra (puste kryterium nie ogranicza wyników). */
-export function matchesEventFilter(event: EventDto, filter: EventFilter): boolean {
-	const isDateMatching = matchesDate(event, filter);
-	const isNameMatching = matchesName(event, filter);
-	const isTypeMatching = matchesType(event, filter);
-	const isStarMatching = matchesStar(event, filter);
-	const isSeatRequiredMatching = matchesSeatRequired(event, filter);
-	const isPriceMatching = matchesPriceRange(event, filter);
-
+/** True when the event meets every part of the filter. */
+export const matchesEventFilter = (event: EventDto, filter: EventFilter): boolean => {
 	return (
-		isDateMatching &&
-		isNameMatching &&
-		isTypeMatching &&
-		isStarMatching &&
-		isSeatRequiredMatching &&
-		isPriceMatching
+		matchesDate(event, filter.date) &&
+		matchesName(event, filter.name) &&
+		matchesType(event, filter.type) &&
+		matchesStar(event, filter.star) &&
+		matchesSeatRequired(event, filter.seatRequired) &&
+		matchesPrice(event, filter.minPrice, filter.maxPrice)
 	);
-}
+};
+
+const compareByDate = (a: EventDto, b: EventDto): number => {
+	return parseEventDate(a.date).getTime() - parseEventDate(b.date).getTime();
+};
+
+/** Events that match the filter, soonest first. */
+export const getFilteredEvents = (events: EventDto[], filter: EventFilter): EventDto[] => {
+	const matchingEvents = events.filter(event => matchesEventFilter(event, filter));
+	return matchingEvents.sort(compareByDate);
+};

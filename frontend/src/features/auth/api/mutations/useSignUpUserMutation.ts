@@ -5,7 +5,7 @@ import type { AuthUserRequest, AuthResponse } from '@beatriz/shared/auth';
 import { API_URL } from '@/shared/api/apiConfig';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
-import { setItemLocalStorage } from '@/shared/utils/localStorage';
+import { saveSession } from '@/features/auth/utils/session';
 
 const useSignUpUserMutation = () => {
 	const navigate = useNavigate();
@@ -23,10 +23,8 @@ const useSignUpUserMutation = () => {
 			if (isFailedResponse(data)) {
 				throw new Error(data.message);
 			}
-			console.log(data);
 			toast.success('Konto zostało pomyślnie stworzone');
-			setItemLocalStorage('user-id', data.data.user._id);
-			setItemLocalStorage('token', data.data.accessToken);
+			saveSession(data.data);
 
 			setTimeout(() => {
 				navigate('/home');
@@ -34,7 +32,7 @@ const useSignUpUserMutation = () => {
 		},
 
 		onError: (error: Error) => {
-			console.log(`Błąd:  ${error}`);
+			console.error(error);
 			toast.error('Próba stworzenia konta nie powiodła się');
 		},
 	});

@@ -1,24 +1,29 @@
-import nodemailer from 'nodemailer';
+import nodemailer, { type SendMailOptions } from 'nodemailer';
 
-export const sendEmail = async (options: any): Promise<void> => {
+interface EmailOptions {
+	email: string;
+	subject: string;
+	message?: string;
+	html?: string;
+	attachments?: SendMailOptions['attachments'];
+}
+
+export const sendEmail = async ({ email, subject, message, html, attachments }: EmailOptions): Promise<void> => {
 	const transporter = nodemailer.createTransport({
 		service: 'gmail',
 		host: 'smtp.gmail.com',
-
 		auth: {
 			user: process.env.GOOGLE_MAIL_USERNAME,
 			pass: process.env.GOOGLE_MAIL_PASSWORD,
 		},
 	});
 
-	const mailOptions = {
+	await transporter.sendMail({
 		from: process.env.GOOGLE_MAIL_USERNAME,
-		to: options.email,
-		subject: options.subject,
-		text: options.message,
-		html: options.html || undefined,
-		attachments: options.attachments || undefined,
-	};
-
-	await transporter.sendMail(mailOptions);
+		to: email,
+		subject,
+		text: message,
+		html,
+		attachments,
+	});
 };

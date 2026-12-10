@@ -16,9 +16,8 @@ const useLogoutUserMutation = () => {
 	return useMutation({
 		mutationFn: logoutUser,
 
-		onSuccess: (data: MessageResponse) => {
-			console.log(data);
-			localStorage.clear();
+		onSuccess: () => {
+			sessionStorage.clear();
 			toast.success('Pomyślnie wylogowano się');
 			setTimeout(() => {
 				navigate('/');
@@ -26,7 +25,7 @@ const useLogoutUserMutation = () => {
 		},
 
 		onError: (error: unknown) => {
-			console.log(error);
+			console.error(error);
 			toast.error('Wylogowanie nie powiodło się');
 		},
 	});

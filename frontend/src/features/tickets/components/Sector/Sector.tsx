@@ -1,11 +1,12 @@
+import type { SectorName } from '@beatriz/shared/tickets';
 import classes from './Sector.module.css';
 
 interface SectorProps {
-	sectorName: string;
+	sectorName: SectorName;
 	isSelected: boolean;
 	isDisabled: boolean;
 	index: number;
-	onClick: (sectorName: string) => void;
+	onClick: (sectorName: SectorName) => void;
 }
 
 const Sector = ({ sectorName, isSelected, isDisabled, index, onClick }: SectorProps) => {
@@ -17,7 +18,7 @@ const Sector = ({ sectorName, isSelected, isDisabled, index, onClick }: SectorPr
 	`;
 
 	return (
-		<div className={cssClasses} onClick={() => onClick(sectorName)} id={`sektor${index + 1}`} key={sectorName}>
+		<div className={cssClasses} onClick={() => onClick(sectorName)} id={`sector-${index + 1}`} key={sectorName}>
 			{sectorName}
 		</div>
 	);

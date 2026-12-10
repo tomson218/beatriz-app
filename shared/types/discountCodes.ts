@@ -10,7 +10,10 @@ export interface DiscountCodeDto extends Omit<DiscountCode, '_id'> {
 
 export type GetAllDiscountCodesResponse = ListResponse<'discountCodes', DiscountCodeDto>;
 
-export type DiscountCodeRequest = Pick<DiscountCode, 'code' | 'value' | 'usageLimit' | 'usageConditions' | 'expiration'>;
+export type DiscountCodeRequest = Pick<
+	DiscountCode,
+	'code' | 'value' | 'usageLimit' | 'usageConditions' | 'expiration'
+>;
 
 export type AddDiscountCodeResponse = ItemResponse<'newDiscountCode', DiscountCodeDto>;
 
@@ -19,5 +22,5 @@ export interface ApplyDiscountCodeRequest {
 	totalPrice: number;
 }
 
-/** `discount` to ułamek od 0 do 1 (np. 0.2 = -20%). */
+/** `discount` is a fraction from 0 to 1 (e.g. 0.2 = -20%). */
 export type ApplyDiscountCodeResponse = ApiResponse<{ discount: number }>;

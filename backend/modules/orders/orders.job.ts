@@ -1,6 +1,6 @@
 import { expireOverdueOfflineOrders } from './orders.service.ts';
 
-const CHECK_INTERVAL_MS: number = 60 * 1000;
+const CHECK_INTERVAL_MS: number = 60 * 60 * 1000;
 
 const runExpiryCheck = async (): Promise<void> => {
 	try {
@@ -10,7 +10,6 @@ const runExpiryCheck = async (): Promise<void> => {
 	}
 };
 
-/** Sprawdza zaległe wpłaty offline przy starcie serwera, a potem co minutę. */
 export const startOfflineOrderExpiryJob = (): void => {
 	void runExpiryCheck();
 	setInterval(runExpiryCheck, CHECK_INTERVAL_MS);

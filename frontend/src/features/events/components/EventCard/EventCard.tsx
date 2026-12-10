@@ -1,55 +1,44 @@
-import { Card, CardContent, CardFooter } from '@/shared/components/ui/Card/Card';
-import classes from './EventCard.module.css';
 import { Link } from 'react-router-dom';
-import calendarIcon from '@/assets/svg/calendar-icon.svg';
 import { checkEventIsNew } from '@/features/events/utils/checkEventIsNew';
 import { parseEventDate } from '@/features/events/utils/eventDate';
-import { formattedDate, formattedTime } from '@/shared/utils/formatting-date';
-import OutlineHeartIcon from '@/assets/icons/OutlineHeartIcon';
-import { useState } from 'react';
+import { Card, CardContent, CardFooter } from '@/shared/components/ui/Card/Card';
 import { Button } from '@/shared/components/ui/Button/Button';
-import type { Event } from '@beatriz/shared/events';
-import { ASSET_BASE_URL } from '@/shared/api/apiConfig';
-import { EVENT_TYPE_OPTIONS } from '@beatriz/shared/constants/eventTypes';
+import { getEventImageUrl } from '@/shared/utils/imageUrl';
+import { formattedDateTime } from '@/shared/utils/formatting-date';
+import calendarIcon from '@/assets/svg/calendar-icon.svg';
+import OutlineHeartIcon from '@/assets/icons/OutlineHeartIcon';
+import { getEventTypeLabel } from '@/features/events/utils/eventTypeLabel';
+import type { EventDto } from '@beatriz/shared/events';
+import classes from './EventCard.module.css';
 
-interface EventProps {
-	event: Event;
+interface EventCardProps {
+	event: EventDto;
+	/** Comes from the favourites query; the parent refetches it after each add or remove. */
 	isFavourite: boolean;
-	onAddToFavourite: (id: Event['_id']) => void;
-	onRemoveFromFavourite: (id: Event['_id']) => void;
+	onAddToFavourite?: (id: EventDto['_id']) => void;
+	onRemoveFromFavourite: (id: EventDto['_id']) => void;
 }
 
-const EventCard = ({ event, isFavourite, onAddToFavourite, onRemoveFromFavourite }: EventProps) => {
+const EventCard = ({ event, isFavourite, onAddToFavourite, onRemoveFromFavourite }: EventCardProps) => {
 	const eventDate = parseEventDate(event.date);
-	const [isEventFavourite, setIsEventFavourite] = useState<boolean>(isFavourite);
-	const isNewEvent = checkEventIsNew(eventDate);
-	const eventTypeLabel = EVENT_TYPE_OPTIONS.find(option => option.value === event.type)?.label ?? event.type;
+	const eventTypeLabel = getEventTypeLabel(event.type);
+	const detailsUrl = `/event-details/${event._id}`;
+	const forumUrl = `/forum/${event._id}`;
 
-	const handleClickFavourite = (id: Event['_id']): void => {
-		const nextValue = !isEventFavourite;
-		setIsEventFavourite(nextValue);
-
-		if (nextValue) {
-			onAddToFavourite(id);
-			return;
-		}
-
-		onRemoveFromFavourite(id);
-	};
-
-	const favouriteIconClass = `${classes.icon} ${isEventFavourite ? classes.favourite : ''}`;
+	const handleToggleFavourite = () =>
+		isFavourite ? onRemoveFromFavourite(event._id) : onAddToFavourite?.(event._id);
 
 	return (
 		<Card className={classes.container}>
 			<CardContent className={`p-0 ${classes['card-content']}`}>
 				<article className={classes['clickable-card']} aria-label={`Wydarzenie ${event.name}`}>
 					<section className={classes['article-wrapper']}>
-						{isNewEvent && <span className={classes.label}>NOWE</span>}
+						{checkEventIsNew(eventDate) && <span className={classes.label}>NOWE</span>}
 
 						<figure className={classes['event-figure']}>
 							<img
 								className={classes['event-image']}
-								src={`${ASSET_BASE_URL}/images/events/${event.image}`}
+								src={getEventImageUrl(event.image)}
 								alt={event.name}
 							/>
 						</figure>
@@ -70,29 +59,27 @@ const EventCard = ({ event, isFavourite, onAddToFavourite, onRemoveFromFavourite
 
 							<time className={classes['event-date-time']}>
 								<img src={calendarIcon} alt='' aria-hidden='true' />
-								<span>
-									{formattedDate(eventDate)} {formattedTime(eventDate)}
-								</span>
+								<span>{formattedDateTime(eventDate)}</span>
 							</time>
 
 							<CardFooter className={`${classes['event-actions']} p-0`}>
 								<Button asChild type='button'>
-									<Link to={`/event-details/${event._id}`}>Szczegóły</Link>
+									<Link to={detailsUrl}>Szczegóły</Link>
 								</Button>
 
 								<Button asChild type='button' variant='secondary'>
-									<Link to={`/forum/${event._id}`}>Forum</Link>
+									<Link to={forumUrl}>Forum</Link>
 								</Button>
 
 								<Button
 									type='button'
 									variant='ghost'
 									size='icon'
-									aria-label={isEventFavourite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
-									onClick={() => handleClickFavourite(event._id)}
+									aria-label={isFavourite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
+									onClick={handleToggleFavourite}
 									className={classes.iconButton}>
 									<OutlineHeartIcon
-										className={favouriteIconClass}
+										className={`${classes.icon} ${isFavourite ? classes.favourite : ''}`}
 									/>
 								</Button>
 							</CardFooter>

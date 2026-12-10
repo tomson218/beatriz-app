@@ -4,7 +4,10 @@ import instance from '@/shared/api/apiConfig';
 import type { AddNewPostToForumRequest, AddNewPostToForumResponse } from '@beatriz/shared/forums';
 
 const useAddPostToForumMutation = (refetch: () => void) => {
-	const addPostToForum = async ({ eventId, message }: AddNewPostToForumRequest): Promise<AddNewPostToForumResponse> => {
+	const addPostToForum = async ({
+		eventId,
+		message,
+	}: AddNewPostToForumRequest): Promise<AddNewPostToForumResponse> => {
 		const uri = `/events/${eventId}/posts`;
 		const response = await instance.post<AddNewPostToForumResponse>(uri, { message });
 		return response.data;
@@ -12,14 +15,13 @@ const useAddPostToForumMutation = (refetch: () => void) => {
 
 	return useMutation({
 		mutationFn: addPostToForum,
-		onSuccess: (data: AddNewPostToForumResponse) => {
+		onSuccess: () => {
 			refetch();
-			console.log(data);
 			toast.success('Pomyślnie dodano post na forum');
 		},
 
 		onError: (error: unknown) => {
-			console.log(error);
+			console.error(error);
 			toast.error('Nie udało się dodać posta na forum');
 		},
 	});

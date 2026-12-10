@@ -3,8 +3,6 @@ import { toUserDto } from './users.mapper.ts';
 import { toEventDto } from '../events/events.mapper.ts';
 import {
 	addFavouriteEvent,
-	deactivateAccount,
-	deleteUserById,
 	findAllUsers,
 	findFavouriteEvents,
 	findUserById,
@@ -77,16 +75,6 @@ export const updateMe = async (
 	}
 };
 
-export const deleteMe = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-	try {
-		await deactivateAccount(String(req.user._id));
-
-		res.status(204).send();
-	} catch (error) {
-		next(error);
-	}
-};
-
 export const getUserFavoriteEvents = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
 	try {
 		const events: Event[] = await findFavouriteEvents(String(req.user._id));
@@ -115,7 +103,11 @@ export const addEventToFavourite = async (
 	}
 };
 
-export const removeEventFromFavourite = async (req: Request<EventIdParams>, res: Response, next: NextFunction): Promise<void> => {
+export const removeEventFromFavourite = async (
+	req: Request<EventIdParams>,
+	res: Response,
+	next: NextFunction,
+): Promise<void> => {
 	try {
 		await removeFavouriteEvent(String(req.user._id), req.params.eventId);
 
@@ -155,18 +147,8 @@ export const updateUser = async (
 		res.status(200).json({
 			status: 'success',
 			data: { user: userDto },
-			message: `User ${id} updated!`,
+			message: `Zaktualizowano użytkownika ${id}.`,
 		});
-	} catch (error) {
-		next(error);
-	}
-};
-
-export const deleteUser = async (req: Request<UserIdParams>, res: Response, next: NextFunction): Promise<void> => {
-	try {
-		await deleteUserById(req.params.id);
-
-		res.status(204).send();
 	} catch (error) {
 		next(error);
 	}
