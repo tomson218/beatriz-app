@@ -11,6 +11,7 @@ import Faq from '@/features/faq/pages/Faq/Faq.tsx';
 import Cancel from '@/features/orders/pages/Cancel/Cancel.tsx';
 import Success from '@/features/orders/pages/Success/Success.tsx';
 import Error404 from './pages/Error404/Error404.tsx';
+import RouteError from './pages/RouteError/RouteError.tsx';
 import Tickets from '@/features/tickets/pages/Tickets/Tickets.tsx';
 import UpdateUserDetails from '@/features/users/pages/UpdateUserDetails/UpdateUserDetails.tsx';
 import Seats from '@/features/tickets/pages/Seats/Seats.tsx';
@@ -22,8 +23,7 @@ import AdminPanel from '@/features/admin/pages/AdminPanel/AdminPanel.tsx';
 import Blocks from '@/features/tickets/pages/Blocks/Blocks.tsx';
 import TicketChoice from '@/features/tickets/pages/TicketChoice/TicketChoice.tsx';
 
-/** App routes; `Router.tsx` mounts them in a browser router. */
-export const routes: RouteObject[] = [
+const pageRoutes: RouteObject[] = [
 	{ path: '/', element: <Login /> },
 	{ path: '/register', element: <Register /> },
 	{ path: '/blad', element: <Error404 /> },
@@ -65,3 +65,6 @@ export const routes: RouteObject[] = [
 
 	{ path: '*', element: <Navigate to='/' replace /> },
 ];
+
+/** App routes; `Router.tsx` mounts them in a browser router. `RouteError` replaces any page that crashes. */
+export const routes: RouteObject[] = [{ errorElement: <RouteError />, children: pageRoutes }];

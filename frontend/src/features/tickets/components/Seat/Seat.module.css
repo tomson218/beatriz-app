@@ -1,15 +1,18 @@
 .seat {
+	position: relative;
 	display: flex;
 	justify-content: center;
 	align-items: center;
 	aspect-ratio: 1 / 1;
+	scroll-margin-bottom: 11rem; /* Keeps a focused seat above the pinned summary. */
 	padding: 0;
 	border: none;
 	border-radius: 8px;
-	background: linear-gradient(145deg, #4caf50, #3e8e41);
+	background: var(--free);
 	color: #fff;
 	font-size: 0.95rem;
 	font-weight: 600;
+	font-variant-numeric: tabular-nums;
 	cursor: pointer;
 	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 	transition:
@@ -17,24 +20,45 @@
 		box-shadow 0.2s ease;
 }
 
-.seat:hover:not(:disabled) {
-	transform: scale(1.12);
-	box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4);
+/* Only for a real pointer: on touch screens the hover state would stick after a tap. */
+@media (hover: hover) {
+	.seat:hover:not(:disabled) {
+		transform: scale(1.08);
+		box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4);
+	}
 }
 
 .seat:focus-visible {
-	outline: 2px solid #fff;
+	outline: 3px solid #111;
 	outline-offset: 2px;
 }
 
+/* Each state also differs in shape (ring and check mark, or an empty outline), not only in colour. */
 .selected {
-	background: #ff6347;
-	transform: scale(1.08);
+	background: var(--selected);
+	box-shadow:
+		inset 0 0 0 3px #fff,
+		0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.check {
+	position: absolute;
+	top: -6px;
+	right: -6px;
+	width: 18px;
+	height: 18px;
+	padding: 3px;
+	border-radius: 50%;
+	background: #fff;
+	color: var(--selected);
+	stroke-width: 4;
 }
 
 .occupied {
-	background: #808080;
-	color: #d0d0d0;
+	border: 1px solid var(--occupied);
+	background: transparent;
+	color: var(--occupied);
+	font-weight: 400;
 	cursor: not-allowed;
 	box-shadow: none;
 }

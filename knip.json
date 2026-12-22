@@ -10,5 +10,5 @@
 		"frontend": {},
 		"shared": {}
 	},
-	"ignore": ["frontend/src/shared/components/ui/**"]
+	"ignore": ["frontend/src/shared/components/ui/**", ".claude/skills/impeccable/**"]
 }

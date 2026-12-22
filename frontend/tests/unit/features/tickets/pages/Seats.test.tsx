@@ -6,11 +6,14 @@ import { apiUrl, server } from '../../../../helpers/server';
 
 const SEATS_ROUTE = '/seats?eventId=event-1&sector=A&block=blue';
 
+const EVENT = { _id: 'event-1', name: 'Koncert', date: '2027-03-01T19:00:00.000Z', prices: { normal: 120 } };
+
 const renderSeats = (route = SEATS_ROUTE) => {
 	server.use(
 		http.get(apiUrl('/events/event-1/occupied-seats'), () =>
 			HttpResponse.json({ data: { occupiedSeats: [2, 5] } }),
 		),
+		http.get(apiUrl('/events/event-1'), () => HttpResponse.json({ data: { event: EVENT } })),
 	);
 
 	return renderWithProviders(<Seats />, { route });
@@ -64,6 +67,48 @@ describe('Seats page', () => {
 		const expected = 'Wybrano miejsca: 4, 9';
 
 		expect(result).toBe(expected);
+	});
+
+	it('shows the event and the price of the selected seats', async () => {
+		renderSeats(`${SEATS_ROUTE}&seats=4,9,10`);
+
+		const result = (await screen.findByText(/^3 × /)).textContent;
+		const expected = '3 × 120.00 PLN = 360.00 PLN';
+
+		expect(result).toBe(expected);
+		expect(screen.getByText('Koncert')).toBeInTheDocument();
+	});
+
+	it('drops taken and unknown seats from the URL and says which', async () => {
+		const { user } = renderSeats(`${SEATS_ROUTE}&seats=2,4,250`);
+
+		const notice = (await screen.findByText(/^Tych miejsc/)).textContent;
+		const info = screen.getByText('Wybrano miejsca:').textContent;
+		await user.click(screen.getByRole('button', { name: 'Przejdź do wyboru biletów' }));
+		const result = { notice, info, location: screen.getByTestId('location').textContent };
+		const expected = {
+			notice: 'Tych miejsc nie można wybrać: 2, 250. Wybierz inne z planu.',
+			info: 'Wybrano miejsca: 4',
+			location: '/ticket-choice?eventId=event-1&sector=A&block=blue&seats=4',
+		};
+
+		expect(result).toEqual(expected);
+	});
+
+	it('offers a retry when the seats cannot be loaded', async () => {
+		const { user } = renderSeats();
+		server.use(
+			http.get(
+				apiUrl('/events/event-1/occupied-seats'),
+				() => HttpResponse.json({ status: 'error', message: 'fail' }, { status: 500 }),
+				{ once: true },
+			),
+		);
+
+		await user.click(await screen.findByRole('button', { name: 'Spróbuj ponownie' }));
+		const result = await screen.findByRole('heading', { name: /Wybierz miejsca/ });
+
+		expect(result).toBeInTheDocument();
 	});
 
 	it('warns when the user tries to continue without choosing a seat', async () => {
