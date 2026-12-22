@@ -6,6 +6,7 @@ import {
 	isSeatOccupied,
 	isSeatSelected,
 	parseInitialSelectedSeats,
+	splitRequestedSeats,
 } from '@/features/tickets/utils/seats';
 
 describe('parseInitialSelectedSeats', () => {
@@ -33,6 +34,15 @@ describe('isSeatOccupied / isSeatSelected', () => {
 		const result = [isSeatOccupied(seat, seats), isSeatSelected(seat, seats)];
 
 		expect(result).toEqual([expected, expected]);
+	});
+});
+
+describe('splitRequestedSeats', () => {
+	it('separates taken and unknown seats and drops duplicates', () => {
+		const result = splitRequestedSeats([1, 2, 2, 3, 9], [3], [1, 2, 3]);
+		const expected = { selectedSeats: [1, 2], unavailableSeats: [3, 9] };
+
+		expect(result).toEqual(expected);
 	});
 });
 

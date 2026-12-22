@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import classes from './Seat.module.css';
 
 interface SeatProps {
@@ -19,6 +20,7 @@ const Seat = ({ isOccupied, isSelected, seatNumber, onAddSeats }: SeatProps) => 
 			aria-label={`Miejsce ${seatNumber}${isOccupied ? ' (zajęte)' : ''}`}
 			onClick={() => onAddSeats(seatNumber)}>
 			{seatNumber}
+			{isSelected && <Check className={classes.check} aria-hidden='true' />}
 		</button>
 	);
 };

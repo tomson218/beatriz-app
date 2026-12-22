@@ -12,10 +12,10 @@
 	--error-color: #f00;
 	--border-color: #ccc;
 
-	/* Seat state colours (the Seat and Sector components and the seat selection page). */
-	--selected: #ff6347;
-	--occupied: #808080;
-	--free: #4caf50;
+	/* Seat state colours (the Seat component and the seat selection page); white text on --free and --selected is AA. */
+	--selected: #c2370f;
+	--occupied: #222;
+	--free: #2e7d32;
 
 	/* Alias kept for old references; new code uses --page-background. */
 	--primary-background: var(--page-background);
