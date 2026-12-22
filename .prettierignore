@@ -11,3 +11,7 @@ screenshots
 
 # Environment files
 .env*
+
+# Installed by impeccable (vendored)
+.claude/skills/impeccable
+.claude/agents/impeccable-*.md
