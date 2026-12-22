@@ -25,6 +25,24 @@ export function isSeatSelected(seat: number, selectedSeats: number[]): boolean {
 }
 
 /**
+ * Splits the seats from the URL into the ones that can be booked and the ones that cannot
+ * (already taken, or not on the plan). Duplicates are dropped.
+ */
+export function splitRequestedSeats(
+	requestedSeats: number[],
+	occupiedSeats: number[],
+	seatNumbers: number[],
+): { selectedSeats: number[]; unavailableSeats: number[] } {
+	const uniqueSeats = [...new Set(requestedSeats)];
+	const isAvailable = (seat: number) => seatNumbers.includes(seat) && !isSeatOccupied(seat, occupiedSeats);
+
+	return {
+		selectedSeats: uniqueSeats.filter(isAvailable),
+		unavailableSeats: uniqueSeats.filter(seat => !isAvailable(seat)),
+	};
+}
+
+/**
  * Checks whether no seats are selected (selectedSeats is empty).
  */
 export function hasNoSelectedSeats(selectedSeats: number[]): boolean {
