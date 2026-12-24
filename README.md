@@ -212,7 +212,7 @@ sequenceDiagram
     end
 ```
 
-On the backend, `protect` checks the token and loads the user, `restrictTo(...roles)` checks the role, and `restrictToSelfOr(...roles)` allows the owner of a resource or one of the given roles. For Google logins the backend reads the email from the Google ID token (decoded with `jwt-decode`). For Facebook logins it checks the access token against the Graph API.
+On the backend, `protect` checks the token and loads the user, `restrictTo(...roles)` checks the role, and `restrictToSelfOr(...roles)` allows the owner of a resource or one of the given roles. For Google logins the backend verifies the signature and audience of the Google ID token (`google-auth-library`) before it reads the email. For Facebook logins it checks with the Graph API that the access token was issued for this app, and reads the profile from Facebook, not from the browser.
 
 ### Payments and order lifecycle
 
@@ -293,17 +293,17 @@ The project has **unit tests only**, all on **Vitest**. The backend and the fron
 
 | Part      | What is tested                                                                                                 |  Files |   Tests |
 | --------- | -------------------------------------------------------------------------------------------------------------- | -----: | ------: |
-| Backend   | Services (Mongoose models mocked), utils, mappers, the error handler, the webhook controller, the Swagger spec |     19 |     325 |
-| Frontend  | Utils, the API client, TanStack Query hooks, components and pages (Testing Library + user-event + MSW)         |     30 |     179 |
-| **Total** |                                                                                                                | **49** | **504** |
+| Backend   | Services (Mongoose models mocked), utils, mappers, the error handler, the webhook controller, the Swagger spec |     20 |     331 |
+| Frontend  | Utils, the API client, TanStack Query hooks, components and pages (Testing Library + user-event + MSW)         |     31 |     184 |
+| **Total** |                                                                                                                | **51** | **515** |
 
 Coverage (V8, `npm run test:coverage`, December 2026):
 
 | Scope             |                     Lines |  Branches | Functions |
 | ----------------- | ------------------------: | --------: | --------: |
-| Backend           |     55.8% (1,036 / 1,858) |     90.7% |     79.7% |
-| Frontend          |     49.6% (1,527 / 3,081) |     84.9% |     76.0% |
-| **Whole project** | **51.9% (2,563 / 4,939)** | **87.9%** | **77.5%** |
+| Backend           |     56.5% (1,067 / 1,888) |     90.7% |     79.9% |
+| Frontend          |     50.9% (1,614 / 3,169) |     85.1% |     76.3% |
+| **Whole project** | **53.0% (2,681 / 5,057)** | **88.0%** | **77.7%** |
 
 The whole-project numbers are the sum of both reports. The business logic is fully covered: every backend service and mapper is at 100%, and so are the price, discount, checkout, JWT and PDF helpers; the frontend `shared/` code (API client, utils) is at 88% and the discount code feature at 100%. The low line numbers come from code that only wiring or a browser reaches: on the backend the Express controllers, routes and `app.ts`; on the frontend the pages that have no unit tests yet (forum, profile, FAQ, admin panel) and the router and layout. The `shared/` package has no tests of its own: its schemas and types are exercised through the backend and frontend tests and checked by `tsc`.
 
@@ -312,7 +312,7 @@ Details for each part: [`backend/README.md`](./backend/README.md#tests) and [`fr
 ```bash
 npm test                         # all tests (backend + frontend)
 npm run test:coverage            # coverage reports (HTML in backend/coverage/ and frontend/coverage/)
-npm run --silent test:quiet      # failures only + one summary line, e.g. "OK: 504 passed (49 files)"
+npm run --silent test:quiet      # failures only + one summary line, e.g. "OK: 515 passed (51 files)"
 npx vitest run frontend/tests/unit/features/orders   # one folder (or one file; add -t "<name>" for one test)
 ```
 
@@ -344,6 +344,8 @@ JWT_REFRESH_SECRET=your_refresh_secret
 JWT_REFRESH_EXPIRES_IN=7d
 STRIPE_SK=sk_test_...
 STRIPE_ENDPOINT_SECRET=whsec_...
+GOOGLE_CLIENT_ID=your_google_client_id
+FACEBOOK_APP_ID=your_facebook_app_id
 GOOGLE_MAIL_USERNAME=your_email@gmail.com
 GOOGLE_MAIL_PASSWORD=your_app_password
 ```

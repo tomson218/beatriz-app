@@ -94,8 +94,7 @@ export const facebookLogin = async (
 	next: NextFunction,
 ): Promise<void> => {
 	try {
-		const { tokens, userProfile } = req.body;
-		const { user, isNewUser } = await loginWithFacebook(tokens, userProfile);
+		const { user, isNewUser } = await loginWithFacebook(req.body.tokens);
 		const statusCode = isNewUser ? 201 : 200;
 		sendAuthResponse(res, user, statusCode);
 	} catch (error) {

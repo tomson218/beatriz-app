@@ -224,7 +224,11 @@ const swaggerOptions = {
 						},
 						{ authCode: '<google-id-token>' },
 					),
-					responses: responses({ 200: 'Logged in with Google', 201: 'Account created with Google' }),
+					responses: responses({
+						200: 'Logged in with Google',
+						201: 'Account created with Google',
+						401: 'Invalid Google token',
+					}),
 				},
 			},
 			'/api/v2/auth/facebook': {
@@ -234,20 +238,14 @@ const swaggerOptions = {
 					requestBody: jsonBody(
 						{
 							type: 'object',
-							required: ['tokens', 'userProfile'],
-							properties: { tokens: { type: 'object' }, userProfile: { type: 'object' } },
+							required: ['tokens'],
+							properties: { tokens: { type: 'object' } },
 						},
 						{
 							tokens: {
 								accessToken: '<facebook-access-token>',
 								userID: '1234567890',
 								data_access_expiration_time: 1893456000,
-							},
-							userProfile: {
-								id: '1234567890',
-								email: 'jan.test@example.com',
-								name: 'Jan Testowy',
-								picture: { data: { url: 'https://example.com/photo.jpg' } },
 							},
 						},
 					),

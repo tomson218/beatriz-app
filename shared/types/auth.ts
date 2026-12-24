@@ -50,6 +50,7 @@ export type FacebookUserProfile = {
 };
 
 export interface FacebookLoginRequest {
+	/** The only field the backend reads: it asks Facebook for the profile itself. */
 	tokens: FacebookTokens;
 	userProfile: FacebookUserProfile;
 }

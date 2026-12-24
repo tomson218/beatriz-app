@@ -37,12 +37,12 @@ Base prefix: `/api/v2`
 
 ### 5) POST `/api/v2/auth/google`
 
--   Google OAuth login flow.
+-   Google login. The body is `{ authCode }`, a Google ID token; its signature and audience are verified.
 -   Returns `accessToken` plus user data.
 
 ### 6) POST `/api/v2/auth/facebook`
 
--   Facebook OAuth login flow.
+-   Facebook login. The body is `{ tokens }`; the profile is read from Facebook, not from the request.
 -   Returns `accessToken` plus user data.
 
 ## Security notes

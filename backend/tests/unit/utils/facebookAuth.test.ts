@@ -1,62 +1,69 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import axios from 'axios';
-import { verifyFacebookToken } from '../../../utils/facebookAuth.ts';
+import { fetchFacebookProfile } from '../../../utils/facebookAuth.ts';
 
 vi.mock('axios', () => ({ default: { get: vi.fn() } }));
 
-const nowInSeconds = () => Math.floor(Date.now() / 1000);
+const tokens = { accessToken: 'fb-token', userID: 'fb-user-1' };
+const profile = {
+	id: 'fb-user-1',
+	name: 'Jan Kowalski',
+	email: 'jan@example.com',
+	picture: { data: { url: 'https://fb.example/pic.jpg' } },
+};
 
-const tokens = (overrides: Record<string, unknown> = {}) =>
-	({
-		accessToken: 'fb-token',
-		userID: 'fb-user-1',
-		data_access_expiration_time: nowInSeconds() + 3600,
-		...overrides,
-	}) as never;
+const mockFacebook = (appId: string, me: unknown): void => {
+	vi.mocked(axios.get).mockImplementation(async url => ({ data: url.endsWith('/app') ? { id: appId } : me }));
+};
 
-describe('verifyFacebookToken', () => {
+describe('fetchFacebookProfile', () => {
 	beforeEach(() => {
-		vi.spyOn(console, 'log').mockImplementation(() => {});
+		vi.stubEnv('FACEBOOK_APP_ID', 'our-app');
+		vi.spyOn(console, 'error').mockImplementation(() => {});
 	});
 
-	it('returns true when the token belongs to the user and has not expired', async () => {
-		vi.mocked(axios.get).mockResolvedValue({ data: { id: 'fb-user-1' } });
-
-		const result = await verifyFacebookToken(tokens());
-		const expected = true;
-
-		expect(result).toBe(expected);
+	afterEach(() => {
+		vi.unstubAllEnvs();
 	});
 
-	it('asks the Facebook Graph API about the token', async () => {
-		vi.mocked(axios.get).mockResolvedValue({ data: { id: 'fb-user-1' } });
+	it('returns the profile that Facebook gives for the token', async () => {
+		mockFacebook('our-app', profile);
 
-		await verifyFacebookToken(tokens());
-		const result = vi.mocked(axios.get).mock.calls[0];
-		const expected = ['https://graph.facebook.com/me', { params: { access_token: 'fb-token' } }];
+		const result = await fetchFacebookProfile(tokens);
+		const expected = profile;
 
 		expect(result).toEqual(expected);
 	});
 
 	it.each([
-		['the token belongs to another user', { data: { id: 'someone-else' } }, {}],
-		['data access has expired', { data: { id: 'fb-user-1' } }, { data_access_expiration_time: nowInSeconds() - 1 }],
-		['the expiration time is missing', { data: { id: 'fb-user-1' } }, { data_access_expiration_time: undefined }],
-	])('returns false when %s', async (_label, response, tokenOverrides) => {
-		vi.mocked(axios.get).mockResolvedValue(response);
+		['the token was issued for another app', 'other-app', profile],
+		['the token belongs to another user', 'our-app', { ...profile, id: 'someone-else' }],
+		['the user did not share the email', 'our-app', { ...profile, email: undefined }],
+	])('returns null when %s', async (_label, appId, me) => {
+		mockFacebook(appId, me);
 
-		const result = await verifyFacebookToken(tokens(tokenOverrides));
-		const expected = false;
+		const result = await fetchFacebookProfile(tokens);
+		const expected = null;
 
 		expect(result).toBe(expected);
 	});
 
-	it('returns false instead of throwing when Facebook rejects the token', async () => {
+	it('returns null instead of throwing when Facebook rejects the token', async () => {
 		vi.mocked(axios.get).mockRejectedValue(new Error('Invalid OAuth access token'));
 
-		const result = await verifyFacebookToken(tokens());
-		const expected = false;
+		const result = await fetchFacebookProfile(tokens);
+		const expected = null;
 
 		expect(result).toBe(expected);
+	});
+
+	it('returns null without asking Facebook when the app id is not configured', async () => {
+		vi.stubEnv('FACEBOOK_APP_ID', '');
+
+		const result = await fetchFacebookProfile(tokens);
+		const expected = null;
+
+		expect(result).toBe(expected);
+		expect(axios.get).not.toHaveBeenCalled();
 	});
 });

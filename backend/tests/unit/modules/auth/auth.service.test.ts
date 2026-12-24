@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import jwt from 'jsonwebtoken';
 import UserModel from '../../../../modules/users/users.model.ts';
 import { sendEmail } from '../../../../utils/email.ts';
-import { verifyFacebookToken } from '../../../../utils/facebookAuth.ts';
+import { fetchFacebookProfile } from '../../../../utils/facebookAuth.ts';
+import { verifyGoogleToken } from '../../../../utils/googleAuth.ts';
 import { createAuthTokens } from '../../../../utils/authTokens.ts';
 import { mockQuery } from '../../../helpers/mockQuery.ts';
 import { catchAsyncError } from '../../../helpers/catchError.ts';
@@ -19,7 +20,8 @@ vi.mock('../../../../modules/users/users.model.ts', () => ({
 	default: { create: vi.fn(), findOne: vi.fn(), findById: vi.fn() },
 }));
 vi.mock('../../../../utils/email.ts', () => ({ sendEmail: vi.fn() }));
-vi.mock('../../../../utils/facebookAuth.ts', () => ({ verifyFacebookToken: vi.fn() }));
+vi.mock('../../../../utils/facebookAuth.ts', () => ({ fetchFacebookProfile: vi.fn() }));
+vi.mock('../../../../utils/googleAuth.ts', () => ({ verifyGoogleToken: vi.fn() }));
 
 const User = vi.mocked(UserModel);
 
@@ -192,7 +194,11 @@ describe('getUserFromRefreshToken', () => {
 });
 
 describe('loginWithGoogle', () => {
-	const googleCredential = jwt.sign({ email: 'jan@example.com', sub: 'google-123' }, 'any-secret');
+	const googleCredential = 'google-id-token';
+
+	beforeEach(() => {
+		vi.mocked(verifyGoogleToken).mockResolvedValue({ email: 'jan@example.com', sub: 'google-123' });
+	});
 
 	it('creates a new user when no account uses the email', async () => {
 		const created = fakeUser();
@@ -231,11 +237,14 @@ describe('loginWithGoogle', () => {
 		expect(existing.save).not.toHaveBeenCalled();
 	});
 
-	it('throws for a malformed credential', async () => {
-		const result = await catchAsyncError(loginWithGoogle('not-a-jwt'));
-		const expected = { name: 'InvalidTokenError' };
+	it('throws 401 when Google does not confirm the token', async () => {
+		vi.mocked(verifyGoogleToken).mockResolvedValue(null);
+
+		const result = await catchAsyncError(loginWithGoogle(googleCredential));
+		const expected = { statusCode: 401, message: 'Token jest nieprawidłowy.' };
 
 		expect(result).toMatchObject(expected);
+		expect(User.findOne).not.toHaveBeenCalled();
 	});
 });
 
@@ -250,13 +259,13 @@ describe('loginWithFacebook', () => {
 	const facebookData = { id: 'fb-1', picture: 'https://fb.example/pic.jpg', firstName: 'Jan', lastName: 'Kowalski' };
 
 	beforeEach(() => {
-		vi.mocked(verifyFacebookToken).mockResolvedValue(true);
+		vi.mocked(fetchFacebookProfile).mockResolvedValue(profile);
 	});
 
 	it('throws 401 when Facebook does not confirm the token', async () => {
-		vi.mocked(verifyFacebookToken).mockResolvedValue(false);
+		vi.mocked(fetchFacebookProfile).mockResolvedValue(null);
 
-		const result = await catchAsyncError(loginWithFacebook(tokens, profile));
+		const result = await catchAsyncError(loginWithFacebook(tokens));
 		const expected = { statusCode: 401, message: 'Token jest nieprawidłowy.' };
 
 		expect(result).toMatchObject(expected);
@@ -268,7 +277,7 @@ describe('loginWithFacebook', () => {
 		User.findOne.mockResolvedValue(null);
 		User.create.mockResolvedValue(created as never);
 
-		const result = await loginWithFacebook(tokens, profile);
+		const result = await loginWithFacebook(tokens);
 		const expected = { user: created, isNewUser: true };
 		const expectedNewUser = { email: 'jan@example.com', facebookData };
 
@@ -280,7 +289,7 @@ describe('loginWithFacebook', () => {
 		const existing = fakeUser({ facebookData: undefined });
 		User.findOne.mockResolvedValue(existing as never);
 
-		const result = await loginWithFacebook(tokens, profile);
+		const result = await loginWithFacebook(tokens);
 		const expected = { user: existing, isNewUser: false };
 
 		expect(result).toEqual(expected);
@@ -292,7 +301,7 @@ describe('loginWithFacebook', () => {
 		const existing = fakeUser({ facebookData: { id: 'old' } });
 		User.findOne.mockResolvedValue(existing as never);
 
-		await loginWithFacebook(tokens, profile);
+		await loginWithFacebook(tokens);
 		const result = existing.facebookData;
 		const expected = { id: 'old' };
 

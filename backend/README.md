@@ -52,11 +52,11 @@ How the backend fits into the whole app is described in the [main README](../REA
 
 ### Auth
 
-| Tool         | Version | Used for                                                 |
-| ------------ | ------- | -------------------------------------------------------- |
-| jsonwebtoken | 9.0     | Signing and verifying access and refresh tokens          |
-| jwt-decode   | 4.0     | Reading the email and Google ID from the Google ID token |
-| axios        | 1.21    | Checking Facebook access tokens against the Graph API    |
+| Tool                | Version | Used for                                                                   |
+| ------------------- | ------- | -------------------------------------------------------------------------- |
+| jsonwebtoken        | 9.0     | Signing and verifying access and refresh tokens                            |
+| google-auth-library | 10      | Verifying Google ID tokens (signature, audience, expiry)                   |
+| axios               | 1.21    | Checking Facebook access tokens and reading the profile from the Graph API |
 
 ### Payments, email and documents
 
@@ -122,6 +122,8 @@ JWT_REFRESH_SECRET=your_refresh_secret       # falls back to JWT_SECRET
 JWT_REFRESH_EXPIRES_IN=7d
 STRIPE_SK=sk_test_...
 STRIPE_ENDPOINT_SECRET=whsec_...
+GOOGLE_CLIENT_ID=your_google_client_id       # same as VITE_GOOGLE_CLIENT_ID; Google login is off without it
+FACEBOOK_APP_ID=your_facebook_app_id         # same as VITE_FACEBOOK_APP_ID; Facebook login is off without it
 GOOGLE_MAIL_USERNAME=your_email@gmail.com    # Gmail account used to send emails
 GOOGLE_MAIL_PASSWORD=your_app_password
 ```
@@ -290,27 +292,27 @@ npm run --silent test:quiet   # failures only + a summary line
 npm run lint           # ESLint
 ```
 
-| Type      | Location                                           | What is tested                                                                                        |  Files |   Tests |
-| --------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | -----: | ------: |
-| Unit      | `tests/unit/utils/`                                | Pure functions: prices and discounts, checkout validation, JWT tokens, Facebook auth, PDF, formatting |      7 |     136 |
-| Unit      | `tests/unit/modules/<module>/*.service.test.ts`    | Service logic; Mongoose models, Stripe and email are mocked (`vi.mock`), so no database is needed     |      8 |     156 |
-| Unit      | `tests/unit/modules/` (others)                     | Mappers (document → DTO) and the Stripe webhook controller                                            |      2 |      14 |
-| Unit      | `tests/unit/shared/`, `tests/unit/swagger.test.ts` | The error handler, and the Swagger spec (examples for bodies, the token on protected endpoints)       |      2 |      19 |
-| **Total** |                                                    |                                                                                                       | **19** | **325** |
+| Type      | Location                                           | What is tested                                                                                                   |  Files |   Tests |
+| --------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | -----: | ------: |
+| Unit      | `tests/unit/utils/`                                | Pure functions: prices and discounts, checkout validation, JWT tokens, Google and Facebook auth, PDF, formatting |      8 |     142 |
+| Unit      | `tests/unit/modules/<module>/*.service.test.ts`    | Service logic; Mongoose models, Stripe and email are mocked (`vi.mock`), so no database is needed                |      8 |     156 |
+| Unit      | `tests/unit/modules/` (others)                     | Mappers (document → DTO) and the Stripe webhook controller                                                       |      2 |      14 |
+| Unit      | `tests/unit/shared/`, `tests/unit/swagger.test.ts` | The error handler, and the Swagger spec (examples for bodies, the token on protected endpoints)                  |      2 |      19 |
+| **Total** |                                                    |                                                                                                                  | **20** | **331** |
 
 All tests are unit tests; there are no integration or end-to-end tests. Each test computes a `result` and compares it with an `expected` value. Errors are captured with `catchError` / `catchAsyncError` from `tests/helpers/catchError.ts`, and Mongoose query chains are mocked with `mockQuery`. Environment variables for tests live in `.env.test` (fake values, committed). `vitest.config.ts` reads only that file, so tests never see the real secrets from `.env.local`. Testing guide: [`ai-docs/backend-testing.md`](../ai-docs/backend-testing.md).
 
 ### Coverage
 
-Results of `npm run test:coverage` (December 2026, 325 tests):
+Results of `npm run test:coverage` (December 2026, 331 tests):
 
-| Area                                  |     Lines | Notes                                                                                                                             |
-| ------------------------------------- | --------: | --------------------------------------------------------------------------------------------------------------------------------- |
-| **Total**                             | **55.8%** | 1,036 / 1,858 lines; branches 90.7%, functions 79.7%                                                                              |
-| `modules/*/*.service.ts`              |      100% | Every service, including payments, offline orders and expiry                                                                      |
-| `modules/*/*.mapper.ts`               |      100% |                                                                                                                                   |
-| `utils/`                              |       88% | 100% for prices, discounts, checkout, JWT, Facebook auth, PDF; `email.ts` (Nodemailer) and `images.ts` (Multer config) not tested |
-| `shared/middleware/`                  |       56% | Error handler 96%; `protect` / `restrictTo` and the ObjectId check not tested                                                     |
-| `modules/*/*.controller.ts`           |        5% | The Stripe webhook controller is 93%; the other controllers only pass data between the routes and the services                    |
-| `*.routes.ts`, `*.model.ts`, `app.ts` |        0% | Express and Mongoose wiring, with no logic of its own; unit tests call the services directly                                      |
-| `modules/orders/orders.job.ts`        |        0% | The `setInterval` wrapper; the expiry logic itself is tested in the orders service                                                |
+| Area                                  |     Lines | Notes                                                                                                                                        |
+| ------------------------------------- | --------: | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Total**                             | **56.5%** | 1,067 / 1,888 lines; branches 90.7%, functions 79.9%                                                                                         |
+| `modules/*/*.service.ts`              |      100% | Every service, including payments, offline orders and expiry                                                                                 |
+| `modules/*/*.mapper.ts`               |      100% |                                                                                                                                              |
+| `utils/`                              |       88% | 100% for prices, discounts, checkout, JWT, Google and Facebook auth, PDF; `email.ts` (Nodemailer) and `images.ts` (Multer config) not tested |
+| `shared/middleware/`                  |       56% | Error handler 96%; `protect` / `restrictTo` and the ObjectId check not tested                                                                |
+| `modules/*/*.controller.ts`           |        5% | The Stripe webhook controller is 93%; the other controllers only pass data between the routes and the services                               |
+| `*.routes.ts`, `*.model.ts`, `app.ts` |        0% | Express and Mongoose wiring, with no logic of its own; unit tests call the services directly                                                 |
+| `modules/orders/orders.job.ts`        |        0% | The `setInterval` wrapper; the expiry logic itself is tested in the orders service                                                           |

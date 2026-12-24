@@ -1,11 +1,11 @@
-import { jwtDecode } from 'jwt-decode';
 import UserModel from '../users/users.model.ts';
 import { sendEmail } from '../../utils/email.ts';
 import { verifyRefreshToken } from '../../utils/authTokens.ts';
-import { verifyFacebookToken } from '../../utils/facebookAuth.ts';
+import { fetchFacebookProfile } from '../../utils/facebookAuth.ts';
+import { verifyGoogleToken } from '../../utils/googleAuth.ts';
 import type { FacebookTokens, FacebookUserProfile } from '@beatriz/shared/auth';
 import type { UserDocument } from '../users/users.type.ts';
-import type { FacebookData, GoogleTokenPayload, SignupInput, SocialLoginResult } from './auth.type.ts';
+import type { FacebookData, SignupInput, SocialLoginResult } from './auth.type.ts';
 import { AppError } from '../../utils/appError.ts';
 
 const buildWelcomeMessage = (firstName: string): string =>
@@ -74,7 +74,13 @@ export const getUserFromRefreshToken = async (refreshToken: string | undefined):
 };
 
 export const loginWithGoogle = async (authCode: string): Promise<SocialLoginResult> => {
-	const { email, sub: googleId }: GoogleTokenPayload = jwtDecode<GoogleTokenPayload>(authCode);
+	const googleAccount = await verifyGoogleToken(authCode);
+
+	if (!googleAccount) {
+		throw new AppError('Token jest nieprawidłowy.', 401);
+	}
+
+	const { email, sub: googleId } = googleAccount;
 
 	const existingUser: UserDocument | null = await UserModel.findOne({ email });
 
@@ -92,13 +98,10 @@ export const loginWithGoogle = async (authCode: string): Promise<SocialLoginResu
 	return { user: existingUser, isNewUser: false };
 };
 
-export const loginWithFacebook = async (
-	tokens: FacebookTokens,
-	profile: FacebookUserProfile,
-): Promise<SocialLoginResult> => {
-	const isTokenValid: boolean = await verifyFacebookToken(tokens);
+export const loginWithFacebook = async (tokens: FacebookTokens): Promise<SocialLoginResult> => {
+	const profile = await fetchFacebookProfile(tokens);
 
-	if (!isTokenValid) {
+	if (!profile) {
 		throw new AppError('Token jest nieprawidłowy.', 401);
 	}
 
